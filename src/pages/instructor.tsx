@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store';
 import { useT } from '../i18n';
-import { bucketOf, canSeeLearner, fmtDateTime, fmtTime, learners, userById } from '../logic';
+import { bucketOf, fmtDateTime, fmtTime, learners, userById } from '../logic';
 import { Badge, BucketBadge, Card, Empty, Tabs } from '../components/ui';
 import { Icon } from '../components/icons';
 import { AiPanel } from './learner';
@@ -114,20 +114,10 @@ export function InstructorProgress() {
   const { t, L } = useT();
   const me = s.sessionUserId;
   const mine = learners(s).filter(u => s.instructorOf[u.id] === me);
-  const [lookup, setLookup] = useState('');
-  const [result, setResult] = useState<null | boolean>(null);
   return (
     <div className="stack">
       <h1>{t('ip.title')}</h1>
       <p className="muted">{L(userById(s, me)?.groupLabel)}</p>
-      <Card title={t('ip.lookup')}>
-        <div className="row gap wrap">
-          <input value={lookup} onChange={e => { setLookup(e.target.value.toUpperCase()); setResult(null); }} placeholder="L030" aria-label={t('ip.lookup')} />
-          <button className="ghost" onClick={() => setResult(canSeeLearner(s, me, lookup.trim()))}>{t('ip.open')}</button>
-        </div>
-        {result === false && <p className="err" role="alert"><Icon name="lock" size={14} /> {t('ip.denied')}</p>}
-        {result === true && <p className="ok">✓ {t('ip.allowed')}</p>}
-      </Card>
       {mine.length ? <Matrix ids={mine.map(u => u.id)} /> : <Empty>{t('ip.none')}</Empty>}
     </div>
   );

@@ -6,36 +6,6 @@ import { DEMO_LATER } from '../seed';
 import { DemoNote } from '../components/demo';
 import type { AiGrade } from '../types';
 
-export function Overview({ onStartTour }: { onStartTour: () => void }) {
-  const { t } = useT();
-  const steps = ['ov.s1', 'ov.s2', 'ov.s3', 'ov.s4', 'ov.s5', 'ov.s6'] as const;
-  return (
-    <div className="stack">
-      <div className="hero">
-        <p className="eyebrow">{t('ov.eyebrow')}</p>
-        <h1>{t('ov.title')}</h1>
-        <p className="lead">{t('ov.lead')}</p>
-        <div className="row gap wrap">
-          <button onClick={onStartTour}>▶ {t('ov.start')}</button>
-          <a className="btn ghost" href="#/kpi">{t('ov.kpi')}</a>
-        </div>
-      </div>
-      <div className="grid3">
-        {(['v1', 'v2', 'v3'] as const).map(k => (
-          <div key={k} className="value"><p className="eyebrow">{t(`ov.${k}.n`)}</p><h3>{t(`ov.${k}.h`)}</h3><p className="muted">{t(`ov.${k}.p`)}</p></div>
-        ))}
-      </div>
-      <Card title={t('ov.flow')}>
-        <ol className="flow">{steps.map(k => <li key={k}>{t(k)}</li>)}</ol>
-      </Card>
-      <Card title={t('ov.ask')}>
-        <ol><li>{t('ov.ask1')}</li><li>{t('ov.ask2')}</li><li>{t('ov.ask3')}</li></ol>
-      </Card>
-      <DemoNote>{t('ov.disclaimer')}</DemoNote>
-    </div>
-  );
-}
-
 export function Kpi() {
   const { state: s, actions } = useStore();
   const { t, L, tt, lang } = useT();

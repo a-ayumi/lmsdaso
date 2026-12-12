@@ -13,7 +13,7 @@ import { Accounts, Proposal } from './pages/hub-sales';
 import { InstructorProgress, Questions, Reviews } from './pages/instructor';
 import { Editor, Requests } from './pages/developer';
 import { Audit, Extras, OpsProgress } from './pages/operator';
-import { Kpi, Notifications, Overview, Roadmap } from './pages/executive';
+import { Kpi, Notifications, Roadmap } from './pages/executive';
 import * as XL from './pages/ext-learner';
 import * as XS from './pages/ext-staff';
 import { Architecture, Catalog, Cost, ROLE_NAME, Welcome } from './pages/info';
@@ -31,7 +31,7 @@ function useHash() {
   return h.replace(/^#/, '') || '';
 }
 
-const PERSONAS = ['E01', MAIN_LEARNER, 'L051', 'T01', 'T05', 'D01', 'A01', 'S01'];
+const PERSONAS = ['E01', MAIN_LEARNER, 'L051', 'T01', 'D01', 'A01', 'S01'];
 
 interface Page { href: string; label: L; match?: RegExp }
 interface Section { label: L; icon: IconName; pages: Page[] }
@@ -65,14 +65,13 @@ const NAV: Record<Role, Section[]> = {
   ],
   sales: [sec('担当・提案', 'Accounts & proposals', 'briefcase', [pg('/accounts', '担当の受講生', 'My accounts', /^\/proposal\//), pg('/sales', '研修履歴レポート', 'Training reports')])],
   executive: [
-    sec('概要', 'Overview', 'home', [pg('/overview', '概要', 'Overview')]),
-    sec('お金と成果', 'Money & results', 'yen', [pg('/finance', '予実と着地', 'Plan vs actual'), pg('/kpi', '改訂の効果', 'Revision effect'), pg('/reports', 'レポート', 'Reports')]),
-    sec('今後の進め方', 'Next steps', 'map', [pg('/roadmap', '今後の進め方', 'Next steps')]),
+    sec('お金と成果', 'Money & results', 'yen', [pg('/finance', '予実と着地', 'Plan vs actual')]),
+    sec('研修の効果', 'Training effect', 'chart', [pg('/kpi', '改訂の効果', 'Revision effect'), pg('/reports', 'レポート', 'Reports')]),
   ],
 };
 const hit = (p: Page, path: string) => path.startsWith(p.href) || !!p.match?.test(path);
 
-const HOME: Record<Role, string> = { learner: '/home', instructor: '/teach', developer: '/board', admin: '/users', sales: '/accounts', executive: '/overview' };
+const HOME: Record<Role, string> = { learner: '/home', instructor: '/teach', developer: '/board', admin: '/users', sales: '/accounts', executive: '/finance' };
 
 const COMMON = 'welcome|catalog|architecture|cost|roadmap|help|search|settings|login|notifications';
 const ALLOWED: Record<Role, RegExp> = {
@@ -81,17 +80,16 @@ const ALLOWED: Record<Role, RegExp> = {
   developer: /^\/(board|requests|editor|grades|course|learn|authoring|bank|content-analytics)/,
   admin: /^\/(users|roles|applications|cohorts|articles|reports|security|backup|notify-admin|integrations|audit|calendar)/,
   sales: /^\/(accounts|proposal|sales)/,
-  executive: /^\/(overview|finance|kpi|reports)/,
+  executive: /^\/(finance|kpi|reports)/,
 };
 const allowed = (role: Role, path: string) => new RegExp(`^/(${COMMON})`).test(path) || ALLOWED[role].test(path);
-const INFO = /^\/(welcome|architecture|cost|catalog)/;
+const INFO = /^\/(welcome|architecture|cost|catalog|roadmap)/;
 
 // ------------------------------------------------------------- guided demo
 
 interface Step { user: string; href: string; key: Key; done?: (s: State) => boolean }
 const subs = (s: State) => s.submissions.filter(x => x.userId === MAIN_LEARNER);
 const STEPS: Step[] = [
-  { user: 'E01', href: '/overview', key: 'tour.1' },
   { user: 'E01', href: '/finance', key: 'tour.17' },
   { user: MAIN_LEARNER, href: '/home', key: 'tour.2' },
   { user: MAIN_LEARNER, href: '/learn/MAT-000123/ch1', key: 'tour.3', done: s => s.feedback.some(f => f.userId === MAIN_LEARNER && f.kind === 'question') },
@@ -110,7 +108,6 @@ const STEPS: Step[] = [
   { user: 'T01', href: '/extras', key: 'tour.14', done: s => !!s.demoDone.csv },
   { user: 'E01', href: '/kpi', key: 'tour.15', done: s => s.today === DEMO_LATER },
   { user: 'S01', href: '/accounts', key: 'tour.20' },
-  { user: 'T05', href: '/progress', key: 'tour.16' },
 ];
 
 function Tour({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
@@ -195,7 +192,7 @@ export default function App() {
     page = <div className="stack narrow"><h1><Icon name="lock" /> {t('guard.title')}</h1><p>{t('guard.body')}</p><a className="btn" href={'#' + HOME[me.role]}>{t('guard.home')}</a></div>;
   } else {
     const r: Record<string, () => ReactNode> = {
-      welcome: () => <Welcome onStartTour={() => { startTour(); location.hash = '#/overview'; actions.switchUser('E01'); }} />,
+      welcome: () => <Welcome onStartTour={() => { startTour(); location.hash = '#/finance'; actions.switchUser('E01'); }} />,
       architecture: () => <Architecture />, cost: () => <Cost />, catalog: () => <Catalog />,
       home: () => <Home />, path: () => <PathPage />, growth: () => <Growth />,
       teach: () => <TeachHome />, grades: () => <Grades />, learner: () => <LearnerDetail id={parts[1]} />, board: () => <Board />, 'draft-review': () => <DraftReview />,
@@ -205,7 +202,7 @@ export default function App() {
       reviews: () => <Reviews />, questions: () => <Questions />, progress: () => <InstructorProgress />,
       requests: () => <Requests />, editor: () => <Editor materialId={parts[1]} />,
       ops: () => <OpsProgress />, extras: () => <Extras />, audit: () => <Audit />,
-      overview: () => <Overview onStartTour={startTour} />, kpi: () => <Kpi />, roadmap: () => <Roadmap />,
+      kpi: () => <Kpi />, roadmap: () => <Roadmap />,
       mypage: () => <XL.MyPage />, qualifications: () => <XL.Qualifications />, plan: () => <XL.Plan />, review: () => <XL.Review />,
       career: () => <XL.Career />, tutor: () => <XL.Tutor />, roleplay: () => <XL.Roleplay />, lab: () => <XL.Lab />, quest: () => <XL.Quest />,
       community: () => <XL.Community />, portfolio: () => <XL.Portfolio />, trainings: () => <XL.Trainings />, calendar: () => <XL.Calendar />,

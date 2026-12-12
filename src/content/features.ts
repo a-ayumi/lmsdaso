@@ -119,7 +119,7 @@ export const FEATURES: Feature[] = [
   f('F091', 1, '任意グループ・階層・グループ管理者', 'Custom groups, hierarchy, group admins', 'P1', '/users', 'admin'),
   f('F092', 9, '移行の試行・照合・保留・重複防止', 'Migration dry-run & reconciliation', 'P1', '/integrations', 'admin'),
   f('F093', 2, 'HTML埋め込み教材（隔離表示）', 'Embedded HTML content (sandboxed)', 'P0', '/learn/MAT-000123/ch2', 'learner'),
-  f('F094', 7, '経営KPIダッシュボード', 'Executive KPI dashboard', 'P0', '/kpi', 'executive'),
+  f('F094', 7, '改訂の効果（同じ経過日数で比較）', 'Revision effect (same elapsed day)', 'P0', '/kpi', 'executive'),
   f('F095', 7, '営業・顧客向け研修履歴レポート', 'Sales / customer training reports', 'P1', '/sales', 'sales'),
   f('F096', 9, '外部通知（メール・Teams）', 'External notifications (email, Teams)', 'P2', '/notify-admin', 'admin'),
   f('F097', 5, '受講生ホーム（今やること・次・今週・予実）', 'Learner home (now, next, this week, plan vs actual)', 'P0', '/home', 'learner'),

@@ -18,7 +18,7 @@ export const ROLE_NAME: Record<Role, L> = {
   developer: { ja: '教材開発', en: 'Content developer' },
   admin: { ja: 'システム管理', en: 'System admin' },
   sales: { ja: '営業・キャリア支援', en: 'Sales & career' },
-  executive: { ja: '経営', en: 'Executive' },
+  executive: { ja: '部長', en: 'Department head' },
 };
 
 function useEnter() {
@@ -32,11 +32,10 @@ function useEnter() {
 // ================================================================ welcome
 
 const CAST: { id: string; href: string; kanji: L; does: L }[] = [
-  { id: 'E01', href: '/overview', kanji: { ja: '経堂＝経営の座／治＝おさめる', en: 'Kyodo = seat of management / Osamu = to govern' }, does: { ja: '研修への投資を判断する執行役員。見たいのはお金：予算に対して実績と着地はどうか、修了・成績は計画どおりか、投資に見合っているか。', en: 'Executive deciding on training investment. Cares about money: spend and landing against budget, completion and scores against plan, and return on investment.' } },
+  { id: 'E01', href: '/finance', kanji: { ja: '長岡＝長（おさ）／統＝統べる', en: 'Nagaoka = head / Osamu = to oversee' }, does: { ja: '人材開発部の部長。研修の予算に対して、費用・修了・成績がどう着地するかを見て、投資と打ち手を決める。', en: 'Head of talent development. Watches how spend, completions and scores land against budget, and decides where to invest and act.' } },
   { id: 'L001', href: '/home', kanji: { ja: '睦月＝1月／学＝学ぶ', en: 'Mutsuki = January / Manabu = to learn' }, does: { ja: '1月生の新入社員。ネットワークの動画 03:25 がわからず演習で止まっている。質問し、報告書を出し、追加学習に取り組む。', en: 'January new hire, stuck at the exercise after the 03:25 video. Asks, submits a report, does extra learning.' } },
   { id: 'L051', href: '/home', kanji: { ja: '如月＝2月／芽衣＝芽吹く', en: 'Kisaragi = February / Mei = sprouting' }, does: { ja: '2月生の中途入社。改訂後の教材 v2 で学ぶ。1月生と同じ「開講7日目」で比べられる。', en: 'February mid-career hire on revised v2 — compared with January at the same day 7.' } },
   { id: 'T01', href: '/reviews', kanji: { ja: '師岡＝師（先生）／教＝教える', en: 'Morooka = teacher / Kyo = to teach' }, does: { ja: 'F1 の担当講師（L001–L025）。承認待ちと遅れのアラートを毎朝見て、報告書を承認・差し戻し、遅れている人に追加学習を出し、質問を教材開発へ回す。', en: 'F1 instructor for L001–L025. Checks reviews and delay alerts each morning, approves or returns reports, assigns extra learning and forwards questions.' } },
-  { id: 'T05', href: '/progress', kanji: { ja: '余所＝よそ／遠＝遠い', en: 'Yoso = elsewhere / Toru = far' }, does: { ja: 'F1 を担当していない講師。F1 の受講生の記録は見えない（権限の確認用）。', en: 'Teaches other trainings, so cannot see F1 learners (shows access control).' } },
   { id: 'D01', href: '/requests', kanji: { ja: '作田＝作る／創＝創る', en: 'Sakuta = make / Hajime = create' }, does: { ja: '教材開発者。質問をもとにしたAIの修正案を確認し、手を入れて新しい版を公開する。', en: 'Content developer. Reviews the AI revision built from questions, edits it and publishes a new version.' } },
   { id: 'A01', href: '/users', kanji: { ja: '管谷＝管理／守＝守る', en: 'Sugaya = administration / Mamoru = to protect' }, does: { ja: 'システム管理者。ユーザー・権限・セキュリティ・バックアップを守る。', en: 'System admin. Guards users, permissions, security and backups.' } },
   { id: 'S01', href: '/sales', kanji: { ja: '営田＝営業／結＝結ぶ', en: 'Eida = sales / Yui = to connect' }, does: { ja: '営業・キャリアアドバイザー。担当組織の研修履歴を、社内用と顧客向けに分けて出す。', en: 'Sales and career adviser. Produces training records for their accounts, internal and client-facing.' } },
@@ -50,7 +49,7 @@ const STORY: { date: string; who: string; text: L }[] = [
   { date: '2027-02-01', who: 'D01', text: { ja: '作田さんがAIの修正案を直して v2 を公開。質問した本人に「反映しました」と届く。', en: 'Sakuta edits the AI proposal and publishes v2. The learner who asked is notified.' } },
   { date: '2027-02-01', who: 'T01', text: { ja: '師岡講師が、担当で遅れている受講生に追加学習を割り当てる。講師確認待ちは遅れに数えない。', en: 'Morooka assigns extra learning to their learners who are behind. Waiting for review does not count as delay.' } },
   { date: '2027-02-08', who: 'L051', text: { ja: 'F1 2月生 50名が開講。最初から v2 で学ぶ。', en: 'February cohort (50) starts directly on v2.' } },
-  { date: '2027-02-15', who: 'E01', text: { ja: '2月生の7日目。経堂さんが1月生の7日目と比べ、改訂の効果を確かめる。', en: 'Day 7 for February. Kyodo compares it with January\'s day 7 to see whether the revision worked.' } },
+  { date: '2027-02-15', who: 'E01', text: { ja: '2月生の7日目。長岡部長が1月生の7日目と比べ、改訂の効果を確かめる。', en: 'Day 7 for February. Nagaoka compares it with January\'s day 7 to see whether the revision worked.' } },
 ];
 
 export function Welcome({ onStartTour }: { onStartTour: () => void }) {
@@ -79,7 +78,7 @@ export function Welcome({ onStartTour }: { onStartTour: () => void }) {
       <section className="intro">
         <p className="eyebrow">{tt('社内研修 LMS ／ 操作デモ', 'Corporate training LMS / interactive demo')}</p>
         <h1>{tt('研修の遅れと、教材の古さを、受講の記録から直していく LMS', 'An LMS that fixes training delays and stale content from what learners actually do')}</h1>
-        <p className="lead">{tt('受講生の質問が教材の改訂につながり、改訂の効果を次の開講回で確かめる。その一連の流れを、7つの役割を切り替えながら操作できます。', 'Learner questions drive content revisions, and the next cohort shows whether they worked. Walk through it by switching between seven roles.')}</p>
+        <p className="lead">{tt('受講生の質問が教材の改訂につながり、改訂の効果を次の開講回で確かめる。その一連の流れを、6つの役割を切り替えながら操作できます。', 'Learner questions drive content revisions, and the next cohort shows whether they worked. Walk through it by switching between six roles.')}</p>
         <div className="row gap wrap">
           <button onClick={onStartTour}><Icon name="play" size={16} /> {tt('ガイドに沿って体験する（約10分）', 'Start the guided demo (~10 min)')}</button>
           <a className="btn ghost" href="#cast">{tt('登場人物から選ぶ', 'Pick a character')}</a>
@@ -153,7 +152,7 @@ export function Welcome({ onStartTour }: { onStartTour: () => void }) {
           <ol className="plain">
             <li>{tt('右上で人物を切り替えると、その人の権限で画面が変わります。背景と色も役割ごとに変わります。', 'Switch person at the top right; screens follow that person\'s permissions. Colours change by role.')}</li>
             <li>{tt('操作した内容はこのブラウザの中だけに保存され、人物を切り替えても引き継がれます。', 'Everything you do is saved only in this browser and carries over between people.')}</li>
-            <li>{tt('各画面の上に、その画面で見られる機能の番号と段階（初期・本番候補・2次開発・高度化）を表示しています。', 'Each screen header lists the feature IDs it demonstrates and their phase.')}</li>
+            <li>{tt('画面ごとの機能の番号と段階（初期・本番候補・2次開発・高度化）は、デモナビの「この画面の説明」に出ます。', 'Feature numbers and phases for each screen appear under "About this screen" in the demo guide.')}</li>
             <li>{tt('右上の ↺ で最初の状態に戻せます。', 'Reset with ↺ at the top right.')}</li>
           </ol>
         </div>
@@ -212,7 +211,7 @@ export function Architecture() {
 
       <section className="arch" aria-label={tt('構成図', 'Diagram')}>
         <div className="arch-col"><p className="arch-h">{tt('利用者', 'Users')}</p>
-          <div className="abox g-user"><b>{tt('ブラウザ・スマホ（PWA）', 'Browser / phone (PWA)')}</b><span className="small">{tt('受講生・講師・運用・管理・経営', 'All roles')}</span></div>
+          <div className="abox g-user"><b>{tt('ブラウザ・スマホ（PWA）', 'Browser / phone (PWA)')}</b><span className="small">{tt('受講生・講師・教材開発・管理・営業・部長', 'All roles')}</span></div>
           <div className="abox g-user"><b>Entra ID</b><span className="small">{tt('社内ID・MFA', 'Company ID, MFA')}</span></div>
         </div>
         <div className="arch-arrow" aria-hidden><Icon name="arrow" /></div>

@@ -5,7 +5,7 @@ import type {
 
 /** All people, scores and records below are fictional. */
 
-export const SCHEMA = 7;
+export const SCHEMA = 8;
 export const DEMO_TODAY = '2027-02-01';
 export const DEMO_LATER = '2027-02-15'; // "7 days after the Feb cohort started"
 export const MAIN_LEARNER = 'L001';
@@ -374,7 +374,7 @@ export function createSeed(): State {
 
   const T_NAMES: [string, string][] = [
     ['師岡 教', 'Kyo Morooka'], ['渡辺 真理', 'Mari Watanabe'], ['中川 翔', 'Sho Nakagawa'], ['山口 彩', 'Aya Yamaguchi'],
-    ['余所 遠', 'Toru Yoso'], ['岡田 理恵', 'Rie Okada'], ['長谷川 誠', 'Makoto Hasegawa'], ['吉田 智子', 'Tomoko Yoshida'], ['石井 亮', 'Ryo Ishii'], ['林 由佳', 'Yuka Hayashi'],
+    ['森 健一', 'Kenichi Mori'], ['岡田 理恵', 'Rie Okada'], ['長谷川 誠', 'Makoto Hasegawa'], ['吉田 智子', 'Tomoko Yoshida'], ['石井 亮', 'Ryo Ishii'], ['林 由佳', 'Yuka Hayashi'],
   ];
   const staff: User[] = [
     ...T_NAMES.map(([ja, en], k): User => ({
@@ -389,7 +389,7 @@ export function createSeed(): State {
     { id: 'D01', role: 'developer', name: { ja: '作田 創', en: 'Hajime Sakuta' }, title: { ja: '教材開発者', en: 'Content developer' } },
     { id: 'A01', role: 'admin', name: { ja: '管谷 守', en: 'Mamoru Sugaya' }, title: { ja: 'システム管理者', en: 'System administrator' } },
     { id: 'S01', role: 'sales', name: { ja: '営田 結', en: 'Yui Eida' }, title: { ja: '営業・キャリアアドバイザー', en: 'Sales / career advisor' } },
-    { id: 'E01', role: 'executive', name: { ja: '経堂 治', en: 'Osamu Kyodo' }, title: { ja: '執行役員（人材開発担当）', en: 'Executive officer, talent development' } },
+    { id: 'E01', role: 'executive', name: { ja: '長岡 統', en: 'Osamu Nagaoka' }, title: { ja: '人材開発部 部長', en: 'Head of Talent Development' } },
   ];
 
   return {
