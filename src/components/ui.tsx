@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { DemoNote } from './demo';
 import { useT } from '../i18n';
 import { fmtTime, type Bucket } from '../logic';
 import type { AiGrade, ContentElement } from '../types';
@@ -110,7 +111,7 @@ export function VideoPlayer({ el, onTime }: { el: ContentElement; onTime?: (sec:
           return <li key={i} className={sec >= sg.from && sec < end ? 'on' : ''}><button className="link" onClick={() => setSec(sg.from)}>{fmtTime(sg.from)}</button> {L(sg.text)}</li>;
         })}</ol>
       )}
-      <p className="hint">{(el.segments ?? []).some(sg => sg.from === 205) && <><button className="link" onClick={() => setSec(205)}>03:25</button> </>}{t('v.hint')}</p>
+      {(el.segments ?? []).some(sg => sg.from === 205) && <DemoNote>{t('v.hint')} <button className="link" onClick={() => setSec(205)}>{L({ ja: '03:25 へ移動', en: 'Jump to 03:25' })}</button></DemoNote>}
     </div>
   );
 }
@@ -147,9 +148,11 @@ export function PageHead({ title, route, lead, actions }: { title: ReactNode; ro
       </div>
       {lead && <p className="muted">{lead}</p>}
       {fs.length > 0 && (
-        <ul className="feature-chips">
-          {fs.map(x => <li key={x.id}><span className="fid">{x.id}</span> {L(x.name)} <PhaseTag phase={x.phase} /></li>)}
-        </ul>
+        <DemoNote title={L({ ja: 'この画面で見られる機能', en: 'Features on this screen' })}>
+          <ul className="feature-chips">
+            {fs.map(x => <li key={x.id}><span className="fid">{x.id}</span> {L(x.name)} <PhaseTag phase={x.phase} /></li>)}
+          </ul>
+        </DemoNote>
       )}
     </header>
   );

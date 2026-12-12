@@ -13,6 +13,7 @@ import { Kpi, Notifications, Overview, Roadmap } from './pages/executive';
 import * as XL from './pages/ext-learner';
 import * as XS from './pages/ext-staff';
 import { Architecture, Catalog, Cost, ROLE_NAME, Welcome } from './pages/info';
+import { DEMO_NOTES_ID } from './components/demo';
 import { Palette, type PaletteEntry } from './components/palette';
 import { Toaster } from './toast';
 
@@ -112,7 +113,7 @@ const STEPS: Step[] = [
 
 function Tour({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
   const { state: s, actions } = useStore();
-  const { t, L } = useT();
+  const { t, L, tt } = useT();
   const [i, setI] = useState(() => Number(localStorage.getItem('lmsdaso:tour') ?? 0));
   useEffect(() => localStorage.setItem('lmsdaso:tour', String(i)), [i]);
   const step = STEPS[Math.min(i, STEPS.length - 1)];
@@ -122,26 +123,43 @@ function Tour({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void 
     actions.switchUser(st.user);
     location.hash = '#' + st.href;
   };
-  if (!open) return <button className="tour-fab" onClick={() => setOpen(true)} aria-label={t('tour.open')}><Icon name="play" size={14} /> {t('tour.short')} {i + 1}/{STEPS.length}</button>;
+  const [notes, setNotes] = useState(0);
+  useEffect(() => {
+    const el = document.getElementById(DEMO_NOTES_ID);
+    if (!el) return;
+    const upd = () => setNotes(el.childElementCount);
+    upd();
+    const mo = new MutationObserver(upd);
+    mo.observe(el, { childList: true });
+    return () => mo.disconnect();
+  }, []);
   const ok = step.done?.(s);
   const here = s.sessionUserId === step.user && location.hash.replace('#', '').startsWith(step.href);
   const who = userById(s, step.user)!;
   return (
-    <aside className="tour" aria-label={t('tour.title')}>
-      <div className="row between">
-        <b>{t('tour.title')} <span className="muted">{i + 1} / {STEPS.length}</span></b>
-        <button className="ghost small" onClick={() => setOpen(false)} aria-label={t('common.close')}>—</button>
-      </div>
-      <div className="tour-dots">{STEPS.map((st, k) => <button key={k} className={`${k === i ? 'on' : ''} ${st.done?.(s) ? 'ok' : ''}`} onClick={() => go(k)} aria-label={`step ${k + 1}`} />)}</div>
-      <p className="small"><span className={`role-dot r-${who.role}`} />{t('tour.as', { who: L(who.name) })}</p>
-      <p>{t(step.key)}</p>
-      {ok && <p className="ok small"><Icon name="check" size={14} /> {t('tour.doneStep')}</p>}
-      <div className="row gap wrap">
-        {!here && <button onClick={() => go(i)}>{t('tour.go')}</button>}
-        {i > 0 && <button className="ghost" onClick={() => go(i - 1)} aria-label="previous">←</button>}
-        {i < STEPS.length - 1 && <button className={here ? '' : 'ghost'} onClick={() => go(i + 1)}>{t('tour.next')} →</button>}
-      </div>
-    </aside>
+    <>
+      {!open && <button className="tour-fab" onClick={() => setOpen(true)} aria-label={t('tour.open')}><Icon name="play" size={14} /> {t('tour.short')} {i + 1}/{STEPS.length}{notes > 0 && <span className="fab-dot" title={tt('この画面の説明があります', 'Notes for this screen')}>{notes}</span>}</button>}
+      <aside className="tour" hidden={!open} aria-label={t('tour.title')}>
+        <div className="row between">
+          <b>{t('tour.title')} <span className="muted">{i + 1} / {STEPS.length}</span></b>
+          <button className="ghost small" onClick={() => setOpen(false)} aria-label={t('common.close')}>—</button>
+        </div>
+        <div className="tour-dots">{STEPS.map((st, k) => <button key={k} className={`${k === i ? 'on' : ''} ${st.done?.(s) ? 'ok' : ''}`} onClick={() => go(k)} aria-label={`step ${k + 1}`} />)}</div>
+        <p className="small"><span className={`role-dot r-${who.role}`} />{t('tour.as', { who: L(who.name) })}</p>
+        <p>{t(step.key)}</p>
+        {ok && <p className="ok small"><Icon name="check" size={14} /> {t('tour.doneStep')}</p>}
+        <div className="row gap wrap">
+          {!here && <button onClick={() => go(i)}>{t('tour.go')}</button>}
+          {i > 0 && <button className="ghost" onClick={() => go(i - 1)} aria-label="previous">←</button>}
+          {i < STEPS.length - 1 && <button className={here ? '' : 'ghost'} onClick={() => go(i + 1)}>{t('tour.next')} →</button>}
+        </div>
+        <div className="dn-wrap" hidden={notes === 0}>
+          <p className="eyebrow">{tt('この画面の説明', 'About this screen')}</p>
+          <div id={DEMO_NOTES_ID} className="dn-list" />
+        </div>
+        <p className="muted tiny dn-foot">{t('top.fictional')}</p>
+      </aside>
+    </>
   );
 }
 
@@ -202,6 +220,8 @@ export default function App() {
   const cur = sections.find(x => x.pages.some(p => hit(p, path)));
   const curPage = cur?.pages.find(p => hit(p, path));
   const online = 14 + (s.today === DEMO_LATER ? 9 : 0);
+  useEffect(() => { if (!info && path) sessionStorage.setItem('lmsdaso:lastApp', path); }, [info, path]);
+  const demoHref = '#' + (sessionStorage.getItem('lmsdaso:lastApp') ?? HOME[me.role]);
   const palettePages: PaletteEntry[] = [
     ...sections.flatMap(x => x.pages.map(p => ({ label: p.label, group: { ja: '画面', en: 'Screens' }, href: p.href, icon: x.icon, hint: L(x.label) }))),
     ...([['/welcome', '製品案内', 'Product guide', 'home'], ['/catalog', '機能一覧', 'Feature catalog', 'grid'], ['/architecture', 'アーキテクチャ', 'Architecture', 'layers'], ['/cost', '費用', 'Cost', 'yen'],
@@ -210,16 +230,19 @@ export default function App() {
   ];
 
   return (
-    <div className={`app ${info ? 'is-info' : ''}`} data-role={me.role}>
+    <div className={`app ${info ? 'is-info' : ''} ${tourOpen && !info ? 'tour-on' : ''}`} data-role={me.role}>
       <header className="top">
-        <a className="brand" href="#/welcome"><span className="logo" aria-hidden>LMS</span><span className="brand-name">{tt('研修LMS デモ', 'Training LMS demo')}</span></a>
-        <nav className="top-links" aria-label="reference">
+        <a className="brand" href="#/welcome"><span className="logo" aria-hidden>LMS</span><span className="brand-name">{info ? tt('研修LMS 製品案内', 'Training LMS — guide') : tt('研修LMS デモ', 'Training LMS demo')}</span></a>
+        {info ? <nav className="top-links" aria-label="reference">
           <a href="#/welcome" className={path.startsWith('/welcome') ? 'on' : ''}>{tt('製品案内', 'Product')}</a>
           <a href="#/catalog" className={path.startsWith('/catalog') ? 'on' : ''}>{tt('機能一覧', 'Features')}</a>
           <a href="#/architecture" className={path.startsWith('/architecture') ? 'on' : ''}>{tt('構成', 'Architecture')}</a>
           <a href="#/cost" className={path.startsWith('/cost') ? 'on' : ''}>{tt('費用', 'Cost')}</a>
-        </nav>
-        <div className="top-right">
+        </nav> : <a className="btn ghost small mode-switch to-info" href="#/welcome"><Icon name="arrowLeft" size={14} />{tt('製品案内', 'Guide')}</a>}
+        {info ? <div className="top-right">
+          <button className="ghost small" onClick={() => actions.setLang(lang === 'ja' ? 'en' : 'ja')} aria-label="language">{lang === 'ja' ? 'EN' : 'JA'}</button>
+          <a className="btn small mode-switch to-demo" href={demoHref}>{tt('デモを開く', 'Open demo')}<Icon name="arrowRight" size={14} /></a>
+        </div> : <div className="top-right">
           <button className="ghost small palette-btn" onClick={() => setPal(true)} aria-label={tt('移動・検索', 'Go to / search')}><Icon name="search" size={14} /><span>{tt('移動・検索', 'Go to')}</span><kbd>Ctrl K</kbd></button>
           <span className="chip date" title={t('top.dateTitle')}><Icon name="calendar" size={14} /> {fmtDate(s.today, lang)}</span>
           <span className="chip presence" title={tt('いまオンラインの人数（架空）', 'People online now (fictional)')}><span className="dot-online" />{online}</span>
@@ -233,7 +256,7 @@ export default function App() {
           <a className="bell" href="#/notifications" aria-label={t('nav.notifications')}><Icon name="bell" size={18} />{unread > 0 && <span className="count">{unread}</span>}</a>
           <button className="ghost small" onClick={() => actions.setLang(lang === 'ja' ? 'en' : 'ja')} aria-label="language">{lang === 'ja' ? 'EN' : 'JA'}</button>
           <button className="ghost small" onClick={() => { if (confirm(t('top.resetConfirm'))) { actions.reset(); localStorage.setItem('lmsdaso:tour', '0'); location.hash = '#/welcome'; location.reload(); } }} title={t('top.reset')} aria-label={t('top.reset')}>↺</button>
-        </div>
+        </div>}
       </header>
       <div className="body">
         {!info && (
@@ -256,7 +279,6 @@ export default function App() {
                 <a href="#/help" title={tt('ヘルプ', 'Help')}><Icon name="help" size={15} /><span>{tt('ヘルプ', 'Help')}</span></a>
               </div>
               <a className="tiny" href="#/login">{tt('サインイン画面を見る', 'View sign-in screen')}</a>
-              <p className="muted tiny">{t('top.fictional')}</p>
             </div>
           </nav>
         )}

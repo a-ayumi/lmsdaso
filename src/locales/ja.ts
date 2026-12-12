@@ -27,7 +27,7 @@ export const ja = {
   'learn.keptDone': 'あなたの修了（v{v}）はそのまま有効です。', 'learn.complete': 'この章を完了にする', 'learn.done': '完了',
   'el.text': 'テキスト', 'el.video': '動画', 'el.pdf': 'PDF', 'el.html': 'HTML埋め込み', 'el.test': 'テスト', 'el.assignment': '課題',
   'el.survey': 'アンケート', 'el.link': 'リンク', 'el.openPdf': 'PDFを開く', 'el.goTest': 'テストへ', 'el.goAssignment': '課題を提出する',
-  'v.play': '再生', 'v.pause': '一時停止', 'v.seek': '再生位置', 'v.hint': 'デモ用の動画（4倍速）。止めた位置のまま質問できます。',
+  'v.play': '再生', 'v.pause': '一時停止', 'v.seek': '再生位置', 'v.hint': 'デモ用の動画は4倍速で進みます。止めた位置のまま質問できます。',
   // feedback
   'fb.title': 'メモ・質問・修正依頼', 'fb.memo': '自分用メモ', 'fb.question': '講師へ質問', 'fb.request': '修正依頼',
   'fb.desc.memo': '自分だけが見られます。AI分析の対象外です。', 'fb.desc.question': '担当講師に届きます。教材・版・位置が一緒に記録されます。',
@@ -58,7 +58,7 @@ export const ja = {
   // ai
   'ai.running': 'AIが確認しています…', 'ai.failed': 'AIの処理に失敗しました。不合格にはなりません。担当講師が直接確認します。',
   'ai.failedShort': 'AI失敗', 'ai.grade': 'AI評価', 'ai.scale': 'S 90%↑ ／ A 80%↑ ／ B 70%↑ ／ C 60%↑ ／ E', 'ai.good': '良い点：',
-  'ai.improve': '改善点：', 'ai.note': 'デモ用AI（固定の回答）。最終の承認は担当講師が行います。',
+  'ai.improve': '改善点：', 'ai.note': 'AIの評価は参考です。最終の承認は担当講師が行います。',
   // extra
   'extra.eyebrow': '追加学習', 'extra.assignedBy': '割当：{name}', 'extra.note': '元の課題・章の記録とは別に記録されます。過去の期限が遅れ扱いになることはありません。',
   'extra.backToChapter': '疎通確認（演習）の章を見直す', 'extra.complete': '取り組んだので完了にする', 'extra.done': '完了しました',
@@ -68,7 +68,7 @@ export const ja = {
   // instructor
   'rev.title': '承認待ちの提出物', 'rev.lead': '担当する受講生の提出物だけが表示されます。AI評価を参考に、承認または差し戻してください。',
   'rev.pending': '確認待ち', 'rev.done': '対応済み', 'rev.noneInCharge': '担当する受講生の提出物はありません。',
-  'rev.scanned': 'ウイルス検査済み（デモ）', 'rev.comment': 'コメント', 'rev.commentPh': '差し戻す場合は理由を書いてください',
+  'rev.scanned': 'ウイルス検査済み', 'rev.comment': 'コメント', 'rev.commentPh': '差し戻す場合は理由を書いてください',
   'rev.approve': '承認する', 'rev.return': '差し戻す', 'rev.defaultReturn': '確認結果の根拠を追記してください。',
   'rev.rule': 'AIの評価とあなたの判断は別々に記録されます。最終判定はあなたの判断です。',
   'q.title': '受講生からの質問', 'q.lead': '教材・版・位置つきで届きます。教材の直しが必要なら教材開発者へ送れます。',
@@ -91,7 +91,7 @@ export const ja = {
   'ed.elTitle': '見出し', 'ed.elBody': '本文', 'ed.preview': 'プレビュー', 'ed.sandbox': '埋め込みHTMLは隔離された枠の中で動き、LMSのデータには触れられません。',
   'ed.addEl': '要素を追加',
   // operator
-  'ops.title': '進捗・滞留', 'ops.today': 'デモ内の今日：{date}', 'ops.byItem': '項目別の状況', 'ops.std': '標準日', 'ops.day': '{n}日目',
+  'ops.title': '進捗・滞留', 'ops.today': '今日：{date}', 'ops.byItem': '項目別の状況', 'ops.std': '標準日', 'ops.day': '{n}日目',
   'ops.show': '一覧', 'ops.awaitingNote': '「講師確認待ち」は受講生の遅れに数えません。', 'ops.filter': '状態で絞り込み',
   'ops.count': '{n} 名（選択 {sel} 名）', 'ops.selectAll': '表示中をすべて選択', 'ops.clear': '選択を解除', 'ops.assign': '追加学習を割り当てる',
   'ops.selected': '（選択分）', 'ops.filtered': '（絞り込み結果）', 'ops.preview': '割り当ての確認', 'ops.for': '対象項目：{item}',
@@ -123,13 +123,13 @@ export const ja = {
   'kpi.title': '経営KPI', 'kpi.asOf': '{date} 時点', 'kpi.learners': '受講生', 'kpi.learnersSub': '1月生 {a} ／ 2月生 {b}',
   'kpi.completion': '修了率', 'kpi.overdue': '遅れのある受講生', 'kpi.overdueSub': '標準日を過ぎた未完了がある',
   'kpi.awaiting': '講師確認待ち', 'kpi.awaitingSub': '本人の遅れには含めない', 'kpi.funnel': '項目別の到達状況', 'kpi.drill': '受講生別に見る',
-  'kpi.revision': '教材改訂の効果（ネットワークのしくみ）', 'kpi.noRevision': 'まだ改訂されていません。デモの手順で v2 を公開すると比較できます。',
+  'kpi.revision': '教材改訂の効果（ネットワークのしくみ）', 'kpi.noRevision': 'まだ改訂されていません。v2 を公開すると比較できます。',
   'kpi.justPublished': 'v2 を {date} に公開しました。', 'kpi.waitData': 'v2 で学ぶ 2月生は {date} 開講です。公開直後は比較データがありません。',
   'kpi.advance': '{date} まで時間を進める（デモ）', 'kpi.metric': '指標（開始7日目時点）', 'kpi.diff': '差',
   'kpi.qRate': '動画 03:25 付近の質問率', 'kpi.incomplete': '動画の章の未完了率',
   'kpi.compareNote': '別の受講生グループ（各50名）を同じ経過日数で比べた架空値です。改訂だけの効果を証明するものではありません。',
   'kpi.aiDist': '成果物のAI評価の分布', 'kpi.aiDistNote': '受講生ごとの最新の提出。AI評価は参考で、合否は講師が確定します。',
-  'kpi.aiRank': 'AI普及率（全社）', 'kpi.aiRankLabel': 'AIランク Lv1 以上', 'kpi.aiRankSub': '412 名 ／ 全エンジニア 1,240 名（架空、2027-01-31 時点）',
+  'kpi.aiRank': 'AI普及率（全社）', 'kpi.aiRankLabel': 'AIランク Lv1 以上', 'kpi.aiRankSub': '412 名 ／ 全エンジニア 1,240 名（2027-01-31 時点）',
   'kpi.aiRankNote': '該当コースの達成に連動して算出。分母と時点を必ず示します。', 'kpi.content': '教材', 'kpi.openReq': '未対応の依頼 {n} 件',
   // roadmap
   'rm.title': '今後の進め方', 'rm.p0.n': 'Phase 0（いまここ）', 'rm.p0.h': 'ブラウザだけで動くデモ',

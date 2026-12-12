@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { addDays, bucketOf, download, fmtDate, fmtDateTime, isComplete, latest, learners, toCsv, userById } from '../logic';
 import { Badge, Bar, Card, Empty, Modal, PageHead, Stat, Tabs } from '../components/ui';
 import { Icon } from '../components/icons';
+import { DemoNote } from '../components/demo';
 import { APPS_KEY, QUALS_KEY, Radar, SEED_APPS, SEED_QUALS, TRAININGS, type Application } from './ext-learner';
 import type { L, Role } from '../types';
 
@@ -290,7 +291,8 @@ export function Reports() {
   };
   return (
     <div className="stack">
-      <PageHead title={tt('レポート', 'Reports')} route="/reports" lead={tt('開講・進捗・テスト・教材品質・資格・応募・利用状況など。定期出力を登録すると、指定日に自動で作られます（デモでは「今すぐ実行」）。', 'Cohorts, progress, tests, content quality, certifications, applications and usage. Scheduled reports run automatically ("Run now" in the demo).')} />
+      <PageHead title={tt('レポート', 'Reports')} route="/reports" lead={tt('開講・進捗・テスト・教材品質・資格・応募・利用状況など。定期出力を登録すると、指定日に自動で作られます。', 'Cohorts, progress, tests, content quality, certifications, applications and usage. Scheduled reports run automatically.')} />
+      <DemoNote>{tt('定期出力は「今すぐ実行」で結果を確認できます。', 'Use "Run now" to see a scheduled report.')}</DemoNote>
       <Card title={tt('定期レポート', 'Scheduled reports')}>
         <table><thead><tr><th>{tt('名称', 'Name')}</th><th>{tt('頻度', 'Frequency')}</th><th>{tt('送り先', 'To')}</th><th /></tr></thead>
           <tbody>{sched.map((r, i) => <tr key={i}><td>{r.name}</td><td>{r.freq}</td><td>{r.to}</td><td><button className="ghost small" onClick={run}>{tt('今すぐ実行（CSV）', 'Run now (CSV)')}</button></td></tr>)}</tbody></table>
@@ -368,7 +370,7 @@ export function Users() {
       </Card>}
       {tab === 'moves' && <Card>
         <ul className="list compact">{moves.map((m, i) => <li key={i}><span>{L(userById(s, m.id)?.name)} — {m.type} → {m.to}</span><span className="muted small">{tt('学習履歴・修了・資格は引き継ぎ', 'History, completions and certifications carried over')}</span></li>)}</ul>
-        <button className="ghost small" onClick={() => setMoves([...moves, { id: 'L047', type: tt('退職', 'Leaving'), to: '—' }])}>{tt('退職を登録（デモ）', 'Register leaving (demo)')}</button>
+        <button className="ghost small" onClick={() => setMoves([...moves, { id: 'L047', type: tt('退職', 'Leaving'), to: '—' }])}>{tt('退職を登録', 'Register leaving')}</button>
         <p className="muted small">{tt('退職者は閲覧不可にし、記録は保持期間まで残します。', 'Leavers lose access; records are kept for the retention period.')}</p>
       </Card>}
     </div>
@@ -408,11 +410,12 @@ export function NotifyAdmin() {
   return (
     <div className="stack">
       <PageHead title={tt('通知の管理', 'Notification settings')} route="/notify-admin" lead={tt('LMS内の通知が基本。メール・Teams は2次開発で追加し、未連携でもLMS本体は動きます。同じ通知の重複送信を防ぎます。', 'In-app notifications first; email and Teams come in phase 2, and the LMS works without them. Duplicate sends are prevented.')} />
+      <DemoNote>{tt('メール・Teams は切り替えの表示だけで、実際には送信しません。', 'Email and Teams only change the display; nothing is actually sent.')}</DemoNote>
       <div className="grid2">
         <Card title={tt('配信チャネル', 'Channels')}>
           <label className="row gap"><input type="checkbox" checked disabled />LMS {tt('内通知（常に有効）', 'in-app (always on)')}</label>
-          <label className="row gap"><input type="checkbox" checked={ch.mail} onChange={e => setCh({ ...ch, mail: e.target.checked })} />{tt('メール（社内メール経由・デモ）', 'Email (company mail, demo)')}</label>
-          <label className="row gap"><input type="checkbox" checked={ch.teams} onChange={e => setCh({ ...ch, teams: e.target.checked })} />Microsoft Teams（{tt('デモ', 'demo')}）</label>
+          <label className="row gap"><input type="checkbox" checked={ch.mail} onChange={e => setCh({ ...ch, mail: e.target.checked })} />{tt('メール（社内メール経由）', 'Email (company mail)')}</label>
+          <label className="row gap"><input type="checkbox" checked={ch.teams} onChange={e => setCh({ ...ch, teams: e.target.checked })} />Microsoft Teams</label>
         </Card>
         <Card title={tt('テンプレート：期限のお知らせ', 'Template: deadline reminder')}>
           <textarea rows={3} value={tpl} onChange={e => setTpl(e.target.value)} />
@@ -445,6 +448,7 @@ export function Security() {
   return (
     <div className="stack">
       <PageHead title={tt('セキュリティ・運用', 'Security & operations')} route="/security" />
+      <DemoNote>{tt('負荷試験などの結果は架空の値です。', 'Load-test and similar results are fictional.')}</DemoNote>
       <div className="grid2">
         <Card title={tt('アクセス制限（指定IP）', 'IP allow-list')}>
           <ul className="list compact">{ips.map(a => <li key={a}><code>{a}</code><button className="ghost small" onClick={() => setIps(ips.filter(y => y !== a))}>{tt('削除', 'Remove')}</button></li>)}</ul>
@@ -483,7 +487,7 @@ function LoadResult() {
       <tr><td>{tt('画面応答 p95', 'Page p95')}</td><td>420 ms</td></tr><tr><td>{tt('提出受付 p95', 'Submit p95')}</td><td>610 ms</td></tr>
       <tr><td>{tt('失敗率', 'Failure rate')}</td><td>0.08%</td></tr><tr><td>{tt('AI待ち時間 p95', 'AI wait p95')}</td><td>14 s</td></tr>
       <tr><td>{tt('DB接続 最大', 'Max DB connections')}</td><td>62 / 100</td></tr>
-      <tr><td colSpan={2} className="muted">{tt('架空の結果。目標値は未決（AWS技術検証 P06 で計測）。', 'Fictional. Targets are open (measured in AWS PoC P06).')}</td></tr>
+      <tr><td colSpan={2} className="muted">{tt('目標値は未決（AWS技術検証 P06 で計測）。', 'Targets are open (measured in AWS PoC P06).')}</td></tr>
     </tbody></table>
   );
 }
@@ -497,13 +501,14 @@ export function Backup() {
   return (
     <div className="stack">
       <PageHead title={tt('バックアップ・復元', 'Backup & restore')} route="/backup" lead={tt('週1回・4世代。目標は RTO 5時間・RPO 7日。復旧点が古くなりすぎていないか監視します。', 'Weekly, 4 generations. Targets RTO 5 h, RPO 7 days. The age of the latest restore point is monitored.')} />
+      <DemoNote>{tt('復元訓練の所要時間・結果は架空の値です。', 'Restore drill times and results are fictional.')}</DemoNote>
       <div className="grid3"><Stat label="RTO" value={tt('5時間', '5 h')} /><Stat label="RPO" value={tt('7日', '7 days')} /><Stat label={tt('最新の復旧点', 'Latest restore point')} value={fmtDate(list[0], lang)} sub={tt('1日前', '1 day ago')} /></div>
       <Card title={tt('バックアップ', 'Backups')}>
         <table><tbody>{list.map(d => <tr key={d}><td>{fmtDate(d, lang)}</td><td>DB + S3</td><td><Badge tone="green">{tt('成功', 'OK')}</Badge></td></tr>)}</tbody></table>
       </Card>
       <Card title={tt('復元テスト（シミュレーション）', 'Restore drill (simulated)')} actions={<button className="small" onClick={run} disabled={step >= 0 && step < steps.length}>{tt('開始', 'Start')}</button>}>
         <ol className="checklist">{steps.map((st, i) => <li key={i} className={step > i ? 'done' : step === i ? 'now' : ''}>{step > i ? <Icon name="check" size={14} /> : step === i ? <span className="spinner" /> : '○'} {st}</li>)}</ol>
-        {step >= steps.length && <p className="ok">{tt('完了：所要 3時間40分（架空）。不一致 0 件。再提出・期限延長などの手動復旧手順も確認済み。', 'Done: 3 h 40 min (fictional). 0 mismatches. Manual recovery (resubmission, deadline extension) also checked.')}</p>}
+        {step >= steps.length && <p className="ok">{tt('完了：所要 3時間40分。不一致 0 件。再提出・期限延長などの手動復旧手順も確認済み。', 'Done: 3 h 40 min. 0 mismatches. Manual recovery (resubmission, deadline extension) also checked.')}</p>}
       </Card>
     </div>
   );
@@ -516,13 +521,14 @@ export function Integrations() {
   return (
     <div className="stack">
       <PageHead title={tt('連携・移行', 'Integrations & migration')} route="/integrations" />
+      <DemoNote>{tt('取り込みの結果は架空です。実際のファイルは読み込みません。', 'Import results are fictional; no real file is read.')}</DemoNote>
       <Card title={tt('現行LMSからの移行', 'Migration from the current LMS')}>
         <p className="small">{tt('本人・所属・受講登録を対応づけ、合格・修了・資格を優先して移します。元のシステム・元ID・時点を保存します。', 'Map people, departments and enrolments; move passes, completions and certifications first, keeping source system, source ID and timestamp.')}</p>
         <div className="row gap"><button className="ghost" onClick={() => setRun('dry')}>{tt('試行（照合のみ）', 'Dry run (reconcile)')}</button><button disabled={run !== 'dry'} onClick={() => setRun('done')}>{tt('本取り込み', 'Import')}</button></div>
         {run !== 'none' && <table className="small"><tbody>
           <tr><td>{tt('対象', 'Rows')}</td><td>1,240</td></tr><tr><td>{tt('一致', 'Matched')}</td><td>1,198</td></tr>
           <tr><td>{tt('保留（本人を特定できない）', 'Held (person not identified)')}</td><td>31</td></tr><tr><td>{tt('重複', 'Duplicates')}</td><td>11</td></tr>
-          <tr><td>{tt('状態', 'Status')}</td><td>{run === 'dry' ? tt('試行完了。保留分は担当者が確認', 'Dry run done; held rows reviewed by staff') : tt('取り込み完了（架空）', 'Imported (fictional)')}</td></tr></tbody></table>}
+          <tr><td>{tt('状態', 'Status')}</td><td>{run === 'dry' ? tt('試行完了。保留分は担当者が確認', 'Dry run done; held rows reviewed by staff') : tt('取り込み完了', 'Imported')}</td></tr></tbody></table>}
         <p className="muted small">{tt('新しい開講回から切り替え、進行中の研修は原則いまのLMSで完了させます。正本は常に1つ。', 'Switch from new cohorts; running ones finish on the current LMS. One source of truth.')}</p>
       </Card>
       <div className="grid2">

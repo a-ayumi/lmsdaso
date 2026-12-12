@@ -3,6 +3,7 @@ import { useT } from '../i18n';
 import { bucketOf, earlyCompare, elapsedDay, fmtDate, fmtDateTime, isComplete, latest, learners, pct, type Bucket } from '../logic';
 import { Bar, Card, Empty, Stat } from '../components/ui';
 import { DEMO_LATER } from '../seed';
+import { DemoNote } from '../components/demo';
 import type { AiGrade } from '../types';
 
 export function Overview({ onStartTour }: { onStartTour: () => void }) {
@@ -30,7 +31,7 @@ export function Overview({ onStartTour }: { onStartTour: () => void }) {
       <Card title={t('ov.ask')}>
         <ol><li>{t('ov.ask1')}</li><li>{t('ov.ask2')}</li><li>{t('ov.ask3')}</li></ol>
       </Card>
-      <p className="muted small">{t('ov.disclaimer')}</p>
+      <DemoNote>{t('ov.disclaimer')}</DemoNote>
     </div>
   );
 }
@@ -137,7 +138,7 @@ export function Kpi() {
             <div className="stack">
               <p>{t('kpi.justPublished', { date: fmtDateTime(v2.publishedAt, lang) })}</p>
               <p className="muted small">{t('kpi.waitData', { date: fmtDate(feb.start, lang) })}</p>
-              {s.today !== DEMO_LATER && <button onClick={actions.advanceTime}>⏩ {t('kpi.advance', { date: fmtDate(DEMO_LATER, lang) })}</button>}
+              {s.today !== DEMO_LATER && <DemoNote title={tt('2月生のデータを見るには', 'To see the February data')}><button className="small" onClick={actions.advanceTime}>⏩ {t('kpi.advance', { date: fmtDate(DEMO_LATER, lang) })}</button></DemoNote>}
             </div>
           )}
           {canCompare && (
@@ -149,7 +150,7 @@ export function Kpi() {
                   <tr><td>{t('kpi.incomplete')}</td><td>{a.notDone}/{a.n}({pct(a.notDone, a.n)}%)</td><td>{b.notDone}/{b.n}({pct(b.notDone, b.n)}%)</td><td className="good nowrap">{(pct(b.notDone, b.n) - pct(a.notDone, a.n)).toFixed(1)} pt</td></tr>
                 </tbody>
               </table>
-              <p className="muted small">{t('kpi.compareNote')}</p>
+              <DemoNote>{t('kpi.compareNote')}</DemoNote>
             </>
           )}
         </Card>

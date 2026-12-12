@@ -67,3 +67,10 @@ Pushing to `main` builds and publishes to GitHub Pages via `.github/workflows/de
 - Learner home: to-do list (overdue / returned / extra / due soon) and progress by subject.
 - KPI: overdue rate by subject (heat table) and instructor review backlog.
 - App-wide: toast confirmations after actions; Ctrl/Cmd+K palette to jump to screens, chapters (full-text) and feature demos.
+
+## v0.5
+
+- 各画面にあったデモ用の説明・操作（AI失敗の切替、時間を進める、架空値の注記、この画面で見られる機能 など）を、デモナビの「この画面の説明」に集約。閉じているときはボタンに件数を表示。
+- ヘッダーに「製品案内 ⇄ デモを開く」の切替ボタン。デモに戻ると直前の画面を再開。
+- 製品案内（製品案内・機能一覧・構成・費用）は黒基調にして、デモ画面と見分けやすく。
+- 広い画面では、開いたデモナビが右側に固定され、本文に重ならない。

@@ -586,3 +586,66 @@ table.heat td.h1 { background: #fbefe8; }
 table.heat td.h2 { background: #f5d2c2; }
 table.heat td.h3 { background: #e9a58c; color: #5a1406; font-weight: 700; }
 table.heat td.na { color: var(--muted); font-size: 12px; }
+
+/* ---------------------------------------------------------------- guide pages: dark
+   The product guide (welcome / catalog / architecture / cost) is dark so it never looks like the demo app. */
+.app.is-info {
+  --bg: #0f1115; --panel: #171a20; --paper: #13161b; --ink: #e8e8ea; --ink-2: #c4c7cc; --muted: #8b9099;
+  --line: #2a2e36; --line-2: #3a3f49; --accent: #f2f2f2; --accent-ink: #111; --accent-soft: #262a32;
+  --green: #5cc98a; --green-soft: #15291e; --amber: #e0a54a; --amber-soft: #2b2214; --red: #ff7a6b; --red-soft: #2e1714;
+  --blue: #7aa2ff; --blue-soft: #18213a; --violet: #b195ff; --violet-soft: #211a38;
+  --r-learner: #7aa2ff; --r-instructor: #5cc98a; --r-developer: #b195ff; --r-operator: #ff9d5c;
+  --r-admin: #a9b4c4; --r-sales: #4fd1c0; --r-executive: #ff7d98;
+  color: var(--ink); color-scheme: dark;
+}
+html:has(.app.is-info) { background: #0f1115; }
+.is-info .top { background: #0b0d10; border-bottom-color: #23262d; box-shadow: none; }
+.is-info input, .is-info select, .is-info textarea { background: #0f1115; color: var(--ink); }
+.is-info .badge { background: #262a32; color: var(--ink-2); }
+.is-info .phase-tag { background: transparent !important; }
+.is-info .phase-tag.P0 { color: #c4c9d1; border-color: #4a505b; }
+.is-info .phase-tag.P1 { color: #9ab8ff; border-color: #34497a; }
+.is-info .phase-tag.P2 { color: #f0b768; border-color: #5c4420; }
+.is-info .phase-tag.P3 { color: #c3aefc; border-color: #4a3a7a; }
+.is-info .callout { background: var(--panel); }
+.is-info .callout.warn { background: #1d1912; border-color: #4d3c1e; }
+.is-info .callout.info { border-color: #2c3a5c; }
+.is-info .callout.okbox { border-color: #23412e; }
+.is-info .abox.g-edge { border-left-color: #ff9d5c; }
+.is-info .abox.g-app { border-left-color: #7aa2ff; }
+.is-info .abox.g-data { border-left-color: #5cc98a; }
+.is-info .abox.g-ai { border-left-color: #b195ff; }
+.is-info .bar, .is-info .stacked { background: #262a32; }
+.is-info tr.total td { border-bottom-color: var(--ink); }
+.is-info .top-links { display: flex; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1 1 auto; }
+.is-info .top { gap: 10px; }
+.is-info .top-links a.on { color: #fff; border-bottom-color: #fff; }
+.is-info .tour, .is-info .tour-fab { display: none; }
+
+/* main ⇄ demo switch in the header */
+.mode-switch { white-space: nowrap; }
+.mode-switch.to-demo { background: #fff; color: #111; border-color: #fff; }
+.mode-switch.to-info { color: var(--ink-2); }
+
+/* ---------------------------------------------------------------- demo notes (inside the demo guide) */
+.tour { max-height: calc(100vh - 90px); overflow: auto; }
+.tour[hidden], .dn-wrap[hidden] { display: none; }
+.dn-wrap { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.dn-wrap .eyebrow { margin: 0; }
+.dn-list { display: flex; flex-direction: column; gap: 6px; }
+.demo-note { font-size: 13px; line-height: 1.55; color: var(--ink-2); background: var(--paper); border-left: 3px solid var(--accent); padding: 6px 9px; border-radius: 3px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.demo-note .dn-title { color: var(--ink); font-size: 12.5px; }
+.demo-note .chips { margin: 0; }
+.dn-foot { margin: 0; border-top: 1px dashed var(--line); padding-top: 6px; }
+.fab-dot { background: #fff; color: var(--ink); border-radius: 99px; font-size: 11px; font-weight: 800; padding: 0 6px; margin-left: 4px; line-height: 1.6; }
+@media (max-width: 760px) {
+  .app.is-info .top { flex-wrap: nowrap; }
+  .is-info .top-links a { padding: 14px 6px; font-size: 13px; white-space: nowrap; }
+  .is-info .top-right .ghost { display: none; }
+  .mode-switch.to-info span { display: none; }
+}
+/* On wide screens the open demo guide docks to the right instead of covering the page. */
+@media (min-width: 1180px) {
+  .app.tour-on .body { padding-right: 386px; }
+  .app.tour-on .tour { top: 64px; bottom: 16px; max-height: none; }
+}

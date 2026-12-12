@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { addDays, bestAttempt, bucketOf, cohortOf, completedCount, elapsedDay, fmtDate, fmtDateTime, fmtTime, latest, userById } from '../logic';
 import { Badge, Bar, BucketBadge, Card, Empty, GradeBadge, HtmlEmbed, Modal, PageHead, Stat, VideoPlayer } from '../components/ui';
 import { CATALOG, STATUS_LABEL } from '../content/curriculum';
+import { DemoNote } from '../components/demo';
 import { Icon } from '../components/icons';
 import { DRILL } from '../seed';
 import { BookmarkButton } from './ext-learner';
@@ -198,7 +199,7 @@ export function Course() {
 
       <section>
         <h2>{tt('全社の研修カリキュラム', 'Company training curriculum')}</h2>
-        <p className="muted small">{tt('F1 以外の研修は、デモでは科目構成のみを表示しています。', 'Trainings other than F1 show their subject structure only in this demo.')}</p>
+        <DemoNote>{tt('F1 以外の研修は、科目構成のみを表示しています。', 'Trainings other than F1 show their subject structure only.')}</DemoNote>
         <table className="catalog-table">
           <thead><tr><th>{tt('研修', 'Training')}</th><th>{tt('対象', 'For')}</th><th>{tt('形式・期間', 'Format · length')}</th><th>{tt('科目', 'Subjects')}</th><th className="num">{tt('時間', 'Hours')}</th><th>{tt('状態', 'Status')}</th></tr></thead>
           <tbody>{CATALOG.map(tr => (
@@ -496,7 +497,7 @@ function TestRunner({ attemptId, onDone }: { attemptId: string; onDone: (id: str
 
 export function AssignmentPage({ assignmentId }: { assignmentId: string }) {
   const { state: s, actions } = useStore();
-  const { t, L, lang } = useT();
+  const { t, L, tt, lang } = useT();
   const uid = s.sessionUserId;
   const mine = s.submissions.filter(x => x.userId === uid && x.assignmentId === assignmentId).sort((a, b) => b.revision - a.revision);
   const latestSub = mine[0];
@@ -537,7 +538,7 @@ export function AssignmentPage({ assignmentId }: { assignmentId: string }) {
             <input ref={fileRef} type="file" accept="application/pdf,.pdf" hidden onChange={e => onFile(e.target.files?.[0])} />
           </div>
           {err && <p className="err" role="alert">{err}</p>}
-          <label className="row gap small muted"><input type="checkbox" checked={s.aiFailNext} onChange={e => actions.setAiFailNext(e.target.checked)} /> {t('as.failNext')}</label>
+          <DemoNote title={tt('AIが止まったときの動き', 'When the AI is down')}><label className="row gap small"><input type="checkbox" checked={s.aiFailNext} onChange={e => actions.setAiFailNext(e.target.checked)} /> {t('as.failNext')}</label></DemoNote>
         </Card>
       ) : (
         <div className={`callout ${latestSub.review.status === 'approved' ? 'okbox' : 'info'}`}>
@@ -579,6 +580,7 @@ export function AiPanel({ ai }: { ai: import('../types').AiReview }) {
       <p><b>{t('ai.good')}</b> {L(ai.good)}</p>
       <p><b>{t('ai.improve')}</b> {L(ai.improve)}</p>
       <p className="muted small">{t('ai.note')}</p>
+      <DemoNote>{tt('AIはデモ用の固定回答です（1回目 B 72%、再提出 A 88%）。', 'The AI gives fixed demo answers (1st: B 72%, resubmission: A 88%).')}</DemoNote>
     </div>
   );
 }

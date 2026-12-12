@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { addDays, bucketOf, cohortOf, completedCount, fmtDate, isComplete, latest, userById } from '../logic';
 import { Badge, Bar, Card, Empty, HtmlEmbed, PageHead, Stat, Tabs } from '../components/ui';
 import { Icon } from '../components/icons';
+import { DemoNote } from '../components/demo';
 import type { L } from '../types';
 
 const x = (ja: string, en: string): L => ({ ja, en });
@@ -71,7 +72,7 @@ export function MyPage() {
           <p className="eyebrow">{tt('修了証', 'Certificate of completion')}</p>
           <h2>{L(me.name)}</h2>
           <p>{L(certs.find(c2 => c2.id === cert)?.title)}</p>
-          <p className="muted small">{cert} ／ {fmtDate(certs.find(c2 => c2.id === cert)?.date, lang)} ／ {tt('架空の修了証（デモ）', 'Fictional certificate (demo)')}</p>
+          <p className="muted small">{cert} ／ {fmtDate(certs.find(c2 => c2.id === cert)?.date, lang)} </p><DemoNote>{tt('修了証は架空のものです。', 'The certificate is fictional.')}</DemoNote>
           <div className="row gap"><button onClick={() => print()}>{tt('印刷', 'Print')}</button><button className="ghost" onClick={() => setCert(null)}>{tt('閉じる', 'Close')}</button></div>
         </div>
       )}
@@ -173,7 +174,7 @@ export function Plan() {
               </div>
             ))}
           </div>
-        ) : <Empty>{tt('ボタンを押すと、遅れている項目を優先して計画を作ります（デモ用AI）。', 'Press the button to plan, prioritising overdue items (demo AI).')}</Empty>}
+        ) : <Empty>{tt('ボタンを押すと、遅れている項目を優先して計画を作ります。', 'Press the button to plan, prioritising overdue items.')}</Empty>}
         <p className="muted small">{tt('遅れ：', 'Behind: ')}{open.filter(i => bucketOf(s, uid, i).bucket === 'overdue').map(i => L(i.title)).join(', ') || '—'}</p>
       </Card>
     </div>
@@ -316,7 +317,8 @@ export function Tutor() {
     <div className="stack narrow">
       <PageHead title={tt('AIチューター', 'AI tutor')} route="/tutor" lead={tt('公開中の教材だけを根拠に答えます。根拠の箇所と版を必ず示し、試験の正答や個人メモは使いません。', 'Answers only from published content, always citing the place and version. Never uses test answers or private notes.')} />
       <Chat key={lang} storageKey={`tutor:${s.sessionUserId}`} intro={tt('こんにちは。教材の内容について質問してください。例：「疎通確認の報告書には何を書く？」', 'Hi. Ask about the course content, e.g. "What goes into a connectivity report?"')} answer={answer} placeholder={tt('質問を入力', 'Type a question')} />
-      <p className="muted small">{tt('デモ用AI（固定の回答）。本番は国内リージョンのモデルを使い、AIが停止しても学習・受験は続けられます。', 'Demo AI (fixed answers). Production uses an in-country model; learning and tests continue if AI is down.')}</p>
+      <p className="muted small">{tt('AIが停止しても学習・受験は続けられます。', 'Learning and tests continue even if the AI is down.')}</p>
+      <DemoNote>{tt('AIはデモ用の固定回答です。本番は国内リージョンのモデルを使います。', 'The AI gives fixed demo answers. Production uses an in-country model.')}</DemoNote>
     </div>
   );
 }
@@ -337,7 +339,8 @@ export function Roleplay() {
       <PageHead title={tt('AIロールプレイ', 'AI role-play')} route="/roleplay" lead={tt('科目内の面談・商談練習。応募時のAIヒアリングとは用途・権限・保存先を分けます。', 'Interview and sales practice inside a subject. Kept separate from AI hearing at application time.')} />
       <Tabs value={sc} onChange={setSc} options={[['interview', tt('面談練習', 'Interview')], ['sales', tt('商談練習', 'Sales call')]]} />
       <Chat key={sc + lang} storageKey={`rp:${sc}:${s.sessionUserId}`} intro={lines[0]} answer={answer} placeholder={tt('回答を入力', 'Your answer')} />
-      <p className="muted small">{tt('保存の方式（原本あり／文字起こし＋結果／結果のみ）は用途ごとに選べます。このデモは文字のみ。', 'Storage (full / transcript + result / result only) is chosen per use. This demo stores text only.')}</p>
+      <p className="muted small">{tt('保存の方式（原本あり／文字起こし＋結果／結果のみ）は用途ごとに選べます。', 'Storage (full / transcript + result / result only) is chosen per use.')}</p>
+      <DemoNote>{tt('このデモは文字のやりとりのみ保存します。', 'This demo stores text only.')}</DemoNote>
     </div>
   );
 }
@@ -584,7 +587,7 @@ export function Trainings() {
           <label className="field">{tt('推薦する上長', 'Recommending manager')}<input value={form.manager} onChange={e => setForm({ ...form, manager: e.target.value })} placeholder={tt('例：課長 田村', 'e.g. Manager Tamura')} /></label>
           <div className="callout info small">
             {tt('事前診断（任意）：経験がある人は、診断の結果で一部の章を免除できます。', 'Optional pre-assessment: experienced learners can skip some chapters.')}
-            {diag === null ? <button className="ghost small" onClick={() => setDiag(85)}>{tt('診断を受ける（デモ）', 'Take it (demo)')}</button> : <b> {diag}% — {tt('「通信の基本」を免除', 'skip "Communication basics"')}</b>}
+            {diag === null ? <button className="ghost small" onClick={() => setDiag(85)}>{tt('診断を受ける', 'Take it')}</button> : <b> {diag}% — {tt('「通信の基本」を免除', 'skip "Communication basics"')}</b>}
           </div>
           <div className="row gap"><button onClick={() => apply(open)} disabled={!form.reason.trim()}>{tt('応募する', 'Apply')}</button><button className="ghost" onClick={() => setOpen(null)}>{tt('キャンセル', 'Cancel')}</button></div>
         </Card>
@@ -643,7 +646,7 @@ export function Live() {
       <PageHead title={tt('ライブ・録画', 'Live & recordings')} route="/live" />
       <div className="grid2">
         <Card title={tt('次のライブ：疎通確認の勘所（2/10 19:00）', 'Next live: connectivity tips (Feb 10, 19:00)')}>
-          <div className="video-screen">{joined ? <span className="video-slide">{tt('● 配信中（デモ）', '● Live (demo)')}</span> : <span className="video-slide">{tt('開始前', 'Not started')}</span>}</div>
+          <div className="video-screen">{joined ? <span className="video-slide">{tt('● 配信中', '● Live')}</span> : <span className="video-slide">{tt('開始前', 'Not started')}</span>}</div>
           <button onClick={() => setJoined(j => !j)}>{joined ? tt('退出', 'Leave') : tt('参加する', 'Join')}</button>
           <p className="muted small">{tt('出欠は参加記録から自動で付きます（講師が修正可）。', 'Attendance is recorded automatically (instructors can adjust).')}</p>
         </Card>
