@@ -50,3 +50,10 @@ Pushing to `main` builds and publishes to GitHub Pages via `.github/workflows/de
 - `#/catalog`: all 96 features with their phase and an "Open demo" link
 - Phase 2+ features run as mock screens: `src/pages/ext-learner.tsx` and `src/pages/ext-staff.tsx`. Their bilingual text sits next to the code via `tt(ja, en)`.
 - Roles: learner, instructor, content developer, operations, system admin, sales/career, executive. Background and accent colours change per role (`data-role`).
+
+## v0.3 changes
+
+- Character names: both family and given names spell out the role (e.g. 睦月 学 = January cohort / learning, 師岡 教 = instructor).
+- F1 expanded to 7 subjects and 13 learning items. The company curriculum (7 trainings) is listed under Courses.
+- Navigation: the sidebar lists a few task-based sections per role; the pages of a section appear as tabs at the top of each page.
+- The Courses page shows the full training › subject › material › chapter › item tree.

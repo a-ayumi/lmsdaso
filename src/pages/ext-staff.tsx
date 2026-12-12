@@ -356,7 +356,7 @@ export function Users() {
       {tab === 'bulk' && <Card>
         <button className="ghost" onClick={() => setBulk(true)}>{tt('サンプルCSVを読み込む', 'Load sample CSV')}</button>
         {bulk && <><table><thead><tr><th>{tt('社員番号', 'Emp. ID')}</th><th>{tt('氏名', 'Name')}</th><th>{tt('判定', 'Check')}</th></tr></thead><tbody>
-          <tr><td>E2027-101</td><td>新井 学</td><td><Badge tone="amber">{tt('重複（既存）', 'Duplicate')}</Badge></td></tr>
+          <tr><td>E2027-101</td><td>睦月 学</td><td><Badge tone="amber">{tt('重複（既存）', 'Duplicate')}</Badge></td></tr>
           <tr><td>E2027-151</td><td>山本 光</td><td><Badge tone="green">{tt('新規', 'New')}</Badge></td></tr>
           <tr><td>—</td><td>佐藤 —</td><td><Badge tone="red">{tt('エラー：社員番号なし', 'Error: no ID')}</Badge></td></tr></tbody></table>
           <p className="small">{tt('登録 1 ／ 除外 1 ／ エラー 1。エラー分だけ直して再実行できます。', 'Register 1 / skip 1 / error 1. Fix and re-run only the errors.')}</p></>}
@@ -441,7 +441,7 @@ export function Security() {
     [tt('監視・障害通知', 'Monitoring & alerts'), tt('エラー率・応答時間・DB接続・費用', 'Errors, latency, DB connections, cost'), 'ok'],
     [tt('個人情報の保持期間', 'Retention'), tt('原本・文字起こし・結果・監査ログを別々に設定（期間は未決）', 'Set separately for originals, transcripts, results, audit (periods open)'), 'warn'],
   ];
-  const sample = '新井 学（E2027-101, arai@example.com）の報告書：192.0.2.10 に ping…';
+  const sample = '睦月 学（E2027-101, mutsuki@example.com）の報告書：192.0.2.10 に ping…';
   return (
     <div className="stack">
       <PageHead title={tt('セキュリティ・運用', 'Security & operations')} route="/security" />
@@ -462,7 +462,7 @@ export function Security() {
       </Card>
       <div className="grid2">
         <Card title={tt('AIに送る前のマスキング', 'Masking before AI')}>
-          <p className="mono small">{mask ? sample.replace('新井 学', '［氏名］').replace('E2027-101', '［社員番号］').replace('arai@example.com', '［メール］') : sample}</p>
+          <p className="mono small">{mask ? sample.replace('睦月 学', '［氏名］').replace('E2027-101', '［社員番号］').replace('mutsuki@example.com', '［メール］') : sample}</p>
           <button className="ghost small" onClick={() => setMask(m => !m)}>{mask ? tt('元に戻す', 'Show original') : tt('マスキングを適用', 'Apply masking')}</button>
           <p className="muted small">{tt('個人メモ・試験の正答はAIに渡しません。送った内容は版・モデル・トークン数だけを記録し、本文はログに残しません。', 'Private notes and test answers are never sent. Only version, model and token counts are logged, not the text.')}</p>
         </Card>

@@ -18,7 +18,7 @@ export const en: Dict = {
   'home.progress': 'Training progress', 'home.best': 'Best test score', 'home.passLine': 'Pass: 70', 'home.extras': 'Extra learning',
   'home.extrasSub': 'open items', 'home.extraAssigned': 'Extra learning:', 'home.next': 'Up next', 'home.start': 'Start',
   'home.resume': 'Resume', 'home.schedule': 'Standard schedule',
-  'course.title': 'Training F1', 'course.lead': 'Content is shared master material. Each chapter holds reading, video, exercises, tests and assignments.',
+  'course.title': 'Courses & content', 'course.lead': 'Organised as training › subject › material › chapter. Under each chapter are its learning items (including tests and assignments) and their standard due dates.',
   'learn.published': 'Published', 'learn.revised': 'This material was revised to v{v} ({note}).',
   'learn.keptDone': 'Your completion on v{v} stays valid.', 'learn.complete': 'Mark this chapter complete', 'learn.done': 'Completed',
   'el.text': 'Text', 'el.video': 'Video', 'el.pdf': 'PDF', 'el.html': 'Embedded HTML', 'el.test': 'Test', 'el.assignment': 'Assignment',

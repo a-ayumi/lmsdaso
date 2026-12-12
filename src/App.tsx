@@ -26,43 +26,49 @@ function useHash() {
 
 const PERSONAS = ['E01', MAIN_LEARNER, 'L051', 'T01', 'T05', 'D01', 'O01', 'A01', 'S01'];
 
-interface NavItem { href: string; label: L; icon: IconName; sec?: L }
-const n = (href: string, ja: string, en: string, icon: IconName, sec?: L): NavItem => ({ href, label: { ja, en }, icon, sec });
-const EXT: L = { ja: '2次開発以降', en: 'Phase 2+' };
+interface Page { href: string; label: L; match?: RegExp }
+interface Section { label: L; icon: IconName; pages: Page[] }
+const pg = (href: string, ja: string, en: string, match?: RegExp): Page => ({ href, label: { ja, en }, match });
+const sec = (ja: string, en: string, icon: IconName, pages: Page[]): Section => ({ label: { ja, en }, icon, pages });
 
-const NAV: Record<Role, NavItem[]> = {
+/** Sidebar = a few task-based sections; the pages of a section appear as tabs at the top of the page. */
+const NAV: Record<Role, Section[]> = {
   learner: [
-    n('/home', 'ホーム', 'Home', 'home'), n('/course', '研修・教材', 'Courses', 'book'), n('/test/F1-T01', 'テスト', 'Test', 'test'),
-    n('/assignment/F1-P01', '課題', 'Assignment', 'file'), n('/history', '学習履歴', 'History', 'history'),
-    n('/mypage', 'マイページ', 'My page', 'users', EXT), n('/plan', '学習計画', 'Study plan', 'calendar', EXT), n('/review', '復習', 'Review', 'star', EXT),
-    n('/career', 'キャリア・スキル', 'Career & skills', 'award', EXT), n('/qualifications', '資格', 'Certifications', 'shield', EXT),
-    n('/trainings', '研修を探す', 'Find trainings', 'search', EXT), n('/calendar', 'カレンダー', 'Calendar', 'calendar', EXT), n('/live', 'ライブ', 'Live', 'video', EXT),
-    n('/tutor', 'AIチューター', 'AI tutor', 'cpu', EXT), n('/roleplay', 'ロールプレイ', 'Role-play', 'chat', EXT), n('/lab', '演習ラボ', 'Labs', 'terminal', EXT),
-    n('/quest', 'クエスト', 'Quests', 'play', EXT), n('/community', 'コミュニティ', 'Community', 'users', EXT), n('/portfolio', 'ポートフォリオ', 'Portfolio', 'layers', EXT),
+    sec('ホーム', 'Home', 'home', [pg('/home', 'ホーム', 'Home'), pg('/mypage', 'マイページ', 'My page'), pg('/notifications', '通知', 'Notifications')]),
+    sec('学習', 'Learn', 'book', [pg('/course', '研修・教材', 'Courses', /^\/(learn|extra)/), pg('/plan', '学習計画', 'Study plan'), pg('/review', '復習', 'Review'), pg('/calendar', 'カレンダー', 'Calendar'), pg('/live', 'ライブ', 'Live')]),
+    sec('テスト・課題', 'Tests & assignments', 'test', [pg('/test/F1-T01', 'テスト', 'Test'), pg('/assignment/F1-P01', '課題', 'Assignment'), pg('/history', '学習履歴', 'History')]),
+    sec('AIで練習', 'Practice with AI', 'cpu', [pg('/tutor', 'AIチューター', 'AI tutor'), pg('/roleplay', 'ロールプレイ', 'Role-play'), pg('/lab', '演習ラボ', 'Labs')]),
+    sec('成長・キャリア', 'Growth & career', 'award', [pg('/career', 'キャリア・スキル', 'Career & skills'), pg('/qualifications', '資格', 'Certifications'), pg('/portfolio', 'ポートフォリオ', 'Portfolio'), pg('/quest', 'クエスト', 'Quests')]),
+    sec('研修・仲間', 'Trainings & peers', 'users', [pg('/trainings', '研修を探す', 'Find trainings'), pg('/community', 'コミュニティ', 'Community')]),
   ],
   instructor: [
-    n('/reviews', '承認待ち', 'Reviews', 'check'), n('/questions', '質問', 'Questions', 'chat'), n('/progress', '受講生の進捗', 'Learner progress', 'chart'),
-    n('/attendance', '出欠・振替', 'Attendance', 'calendar', EXT), n('/exceptions', '受験の例外', 'Test exceptions', 'test', EXT), n('/live', 'ライブ', 'Live', 'video', EXT),
+    sec('承認・質問', 'Reviews & questions', 'check', [pg('/reviews', '承認待ち', 'Reviews'), pg('/questions', '質問', 'Questions')]),
+    sec('受講生', 'Learners', 'users', [pg('/progress', '進捗', 'Progress'), pg('/attendance', '出欠・振替', 'Attendance'), pg('/exceptions', '受験の例外', 'Test exceptions')]),
+    sec('授業', 'Classes', 'video', [pg('/live', 'ライブ', 'Live'), pg('/calendar', 'カレンダー', 'Calendar'), pg('/course', '教材を見る', 'Content', /^\/learn/)]),
   ],
   developer: [
-    n('/requests', '修正依頼', 'Requests', 'send'), n('/editor/MAT-000123', '教材編集', 'Editor', 'edit'), n('/course', '教材プレビュー', 'Preview', 'eye'),
-    n('/authoring', '教材の管理', 'Content mgmt', 'layers', EXT), n('/bank', '問題バンク', 'Question bank', 'database', EXT), n('/content-analytics', '品質分析', 'Quality', 'chart', EXT),
+    sec('改善', 'Improve', 'send', [pg('/requests', '修正依頼', 'Requests'), pg('/content-analytics', '品質分析', 'Quality')]),
+    sec('制作', 'Create', 'edit', [pg('/editor/MAT-000123', '教材編集', 'Editor'), pg('/authoring', '教材の管理', 'Content mgmt'), pg('/bank', '問題バンク', 'Question bank'), pg('/course', 'プレビュー', 'Preview', /^\/learn/)]),
   ],
   operator: [
-    n('/ops', '進捗・滞留', 'Progress', 'chart'), n('/extras', '追加学習', 'Extra learning', 'plus'), n('/audit', '操作履歴', 'Audit log', 'log'),
-    n('/applications', '応募・承認', 'Applications', 'briefcase', EXT), n('/cohorts', '開講回', 'Cohorts', 'calendar', EXT), n('/surveys', 'アンケート', 'Surveys', 'star', EXT),
-    n('/reports', 'レポート', 'Reports', 'file', EXT), n('/articles', 'お知らせ・記事', 'Articles', 'edit', EXT),
+    sec('進捗', 'Progress', 'chart', [pg('/ops', '進捗・滞留', 'Progress'), pg('/extras', '追加学習', 'Extra learning')]),
+    sec('募集・開講', 'Recruiting & cohorts', 'briefcase', [pg('/applications', '応募・承認', 'Applications'), pg('/cohorts', '開講回', 'Cohorts'), pg('/calendar', 'カレンダー', 'Calendar')]),
+    sec('集計・発信', 'Reports & news', 'file', [pg('/surveys', 'アンケート', 'Surveys'), pg('/reports', 'レポート', 'Reports'), pg('/articles', 'お知らせ・記事', 'Articles')]),
+    sec('操作履歴', 'Audit log', 'log', [pg('/audit', '操作履歴', 'Audit log')]),
   ],
   admin: [
-    n('/users', 'ユーザー・グループ', 'Users & groups', 'users'), n('/roles', '役割と権限', 'Roles', 'lock'), n('/security', 'セキュリティ', 'Security', 'shield'),
-    n('/audit', '操作履歴', 'Audit log', 'log'),
-    n('/backup', 'バックアップ', 'Backup', 'database', EXT), n('/notify-admin', '通知の管理', 'Notifications', 'bell', EXT), n('/integrations', '連携・移行', 'Integrations', 'link', EXT),
+    sec('ユーザー・権限', 'Users & roles', 'users', [pg('/users', 'ユーザー・グループ', 'Users & groups'), pg('/roles', '役割と権限', 'Roles')]),
+    sec('安全・運用', 'Security & ops', 'shield', [pg('/security', 'セキュリティ', 'Security'), pg('/backup', 'バックアップ', 'Backup'), pg('/audit', '操作履歴', 'Audit log')]),
+    sec('通知・連携', 'Notifications & integrations', 'link', [pg('/notify-admin', '通知の管理', 'Notifications'), pg('/integrations', '連携・移行', 'Integrations')]),
   ],
-  sales: [n('/sales', '研修履歴レポート', 'Training reports', 'briefcase')],
+  sales: [sec('研修履歴', 'Training records', 'briefcase', [pg('/sales', '研修履歴レポート', 'Training reports')])],
   executive: [
-    n('/overview', '概要', 'Overview', 'home'), n('/kpi', 'KPI', 'KPI', 'chart'), n('/roadmap', '今後の進め方', 'Next steps', 'map'),
+    sec('概要', 'Overview', 'home', [pg('/overview', '概要', 'Overview')]),
+    sec('数字で見る', 'Numbers', 'chart', [pg('/kpi', 'KPI', 'KPI'), pg('/reports', 'レポート', 'Reports')]),
+    sec('今後の進め方', 'Next steps', 'map', [pg('/roadmap', '今後の進め方', 'Next steps')]),
   ],
 };
+const hit = (p: Page, path: string) => path.startsWith(p.href) || !!p.match?.test(path);
 
 const HOME: Record<Role, string> = { learner: '/home', instructor: '/reviews', developer: '/requests', operator: '/ops', admin: '/users', sales: '/sales', executive: '/overview' };
 
@@ -188,11 +194,10 @@ export default function App() {
     page = r[parts[0]]?.() ?? null;
   }
 
-  const nav = NAV[me.role];
+  const sections = NAV[me.role];
   const info = INFO.test(path);
-  const core = nav.filter(x => !x.sec);
-  const ext = nav.filter(x => x.sec);
-  const link = (x: NavItem) => <a key={x.href} href={'#' + x.href} className={path.startsWith(x.href) ? 'on' : ''}><Icon name={x.icon} size={16} /><span>{L(x.label)}</span></a>;
+  const cur = sections.find(x => x.pages.some(p => hit(p, path)));
+  const curPage = cur?.pages.find(p => hit(p, path));
   const online = 14 + (s.today === DEMO_LATER ? 9 : 0);
 
   return (
@@ -228,24 +233,36 @@ export default function App() {
               <b>{L(me.name)}</b>
               <span className="tiny muted">{L(me.title)}</span>
             </div>
-            {core.map(link)}
-            <a href="#/notifications" className={path.startsWith('/notifications') ? 'on' : ''}><Icon name="bell" size={16} /><span>{t('nav.notifications')}</span>{unread > 0 && <span className="count">{unread}</span>}</a>
-            {ext.length > 0 && <p className="nav-sec">{L(EXT)}</p>}
-            {ext.map(link)}
-            <p className="nav-sec">{tt('共通', 'Common')}</p>
-            <a href="#/search" className={path.startsWith('/search') ? 'on' : ''}><Icon name="search" size={16} /><span>{tt('検索', 'Search')}</span></a>
-            <a href="#/settings" className={path.startsWith('/settings') ? 'on' : ''}><Icon name="settings" size={16} /><span>{tt('設定', 'Settings')}</span></a>
-            <a href="#/help" className={path.startsWith('/help') ? 'on' : ''}><Icon name="help" size={16} /><span>{tt('ヘルプ', 'Help')}</span></a>
-            <a href="#/login"><Icon name="lock" size={16} /><span>{tt('サインイン画面', 'Sign-in screen')}</span></a>
-            <div className="side-foot"><p className="muted tiny">{t('top.fictional')}</p></div>
+            {sections.map(x => (
+              <a key={x.label.ja} href={'#' + x.pages[0].href} className={x === cur ? 'on' : ''}>
+                <Icon name={x.icon} size={16} /><span>{L(x.label)}</span>
+                {x.pages.length > 1 && <span className="n-pages">{x.pages.length}</span>}
+              </a>
+            ))}
+            <div className="side-foot">
+              <div className="util">
+                <a href="#/search" title={tt('検索', 'Search')}><Icon name="search" size={15} /><span>{tt('検索', 'Search')}</span></a>
+                <a href="#/settings" title={tt('設定', 'Settings')}><Icon name="settings" size={15} /><span>{tt('設定', 'Settings')}</span></a>
+                <a href="#/help" title={tt('ヘルプ', 'Help')}><Icon name="help" size={15} /><span>{tt('ヘルプ', 'Help')}</span></a>
+              </div>
+              <a className="tiny" href="#/login">{tt('サインイン画面を見る', 'View sign-in screen')}</a>
+              <p className="muted tiny">{t('top.fictional')}</p>
+            </div>
           </nav>
         )}
-        <main className="main" id="main">{page}</main>
+        <main className="main" id="main">
+          {!info && cur && cur.pages.length > 1 && (
+            <nav className="subnav" aria-label={L(cur.label)}>
+              <span className="sec-name"><Icon name={cur.icon} size={14} />{L(cur.label)}</span>
+              <div className="subtabs">{cur.pages.map(p => <a key={p.href} href={'#' + p.href} className={p === curPage ? 'on' : ''}>{L(p.label)}</a>)}</div>
+            </nav>
+          )}
+          {page}
+        </main>
       </div>
       {!info && (
         <nav className="bottom-nav" aria-label="main mobile">
-          {core.slice(0, 4).map(x => <a key={x.href} href={'#' + x.href} className={path.startsWith(x.href) ? 'on' : ''}><Icon name={x.icon} size={18} /><span>{L(x.label)}</span></a>)}
-          <a href="#/notifications" className={path.startsWith('/notifications') ? 'on' : ''}><Icon name="bell" size={18} /><span>{t('nav.notifications')}</span></a>
+          {sections.slice(0, 5).map(x => <a key={x.label.ja} href={'#' + x.pages[0].href} className={x === cur ? 'on' : ''}><Icon name={x.icon} size={18} /><span>{L(x.label)}</span></a>)}
         </nav>
       )}
       <Tour open={tourOpen} setOpen={setTourOpen} />

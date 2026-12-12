@@ -120,6 +120,7 @@ textarea.mono { font-size: 12px; }
   width: 224px; flex-shrink: 0; padding: 16px 10px; border-right: 1px solid var(--line); background: var(--panel);
   display: flex; flex-direction: column; gap: 1px; position: sticky; top: 52px; height: calc(100vh - 52px); overflow-y: auto;
 }
+@media (min-width: 761px) { .app:not(.is-info) .body { background: linear-gradient(to right, var(--panel) 224px, var(--line) 224px, var(--line) 225px, transparent 225px); } }
 .side-nav .who { display: flex; flex-direction: column; padding: 4px 10px 12px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .role-label { font-size: 11.5px; font-weight: 700; color: var(--accent); letter-spacing: .03em; }
 .side-nav a { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: var(--radius); color: var(--ink-2); text-decoration: none; font-size: 14px; }
@@ -257,7 +258,10 @@ details.faq summary { cursor: pointer; font-weight: 600; }
 .pick button { width: 100%; text-align: left; flex-direction: column; align-items: flex-start; background: var(--panel); color: var(--ink); border-color: var(--line); font-weight: 400; gap: 0; }
 .pick button.on { border-color: var(--accent); background: var(--accent-soft); }
 .matrix td, .matrix th { font-size: 12px; padding: 6px 5px; }
-.matrix th .muted { font-weight: 400; max-width: 110px; }
+.matrix th { white-space: normal; min-width: 86px; vertical-align: bottom; background: var(--panel); }
+.matrix th .muted { font-weight: 400; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; font-size: 11px; }
+.matrix td.nowrap { position: sticky; left: 0; background: var(--panel); z-index: 1; box-shadow: 1px 0 0 var(--line); }
+.matrix td { background: var(--panel); }
 .toolbar { margin-bottom: 8px; }
 .kv { display: grid; grid-template-columns: 100px 1fr; gap: 4px 12px; margin: 0 0 8px; font-size: 14px; }
 .kv dt { color: var(--muted); }
@@ -435,7 +439,7 @@ table.entities td:first-child { font-weight: 600; white-space: nowrap; }
   .main { padding: 18px 14px 150px; }
   .top { padding: 6px 12px; gap: 8px; flex-wrap: wrap; }
   .brand-name { display: none; }
-  .chip.date { order: 3; }
+  .chip.date { display: none; }
   .chip.presence { display: none; }
   .top-right { gap: 6px; }
   .persona select { max-width: 46vw; font-size: 13px; padding: 4px 6px; }
@@ -456,4 +460,55 @@ table.entities td:first-child { font-weight: 600; white-space: nowrap; }
   .timeline li { grid-template-columns: 1fr; gap: 0; }
   .welcome { gap: 34px; }
 }
+
+/* ---------------------------------------------------------------- section sub-navigation */
+.side-nav a .n-pages { margin-left: auto; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.side-nav a.on .n-pages { color: var(--accent); }
+.side-foot { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); }
+.side-foot .util { display: flex; gap: 2px; }
+.side-foot .util a { flex: 1; flex-direction: column; gap: 0; padding: 6px 2px; font-size: 11px; text-align: center; }
+.side-foot > a.tiny { padding: 0 2px; color: var(--muted); }
+.subnav { display: flex; align-items: center; gap: 14px; margin: -8px 0 18px; border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
+.subnav .sec-name { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--accent); padding-right: 14px; border-right: 1px solid var(--line); }
+.subtabs { display: flex; gap: 2px; overflow-x: auto; }
+.subtabs a { padding: 9px 12px; color: var(--ink-2); font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; text-decoration: none; }
+.subtabs a:hover { color: var(--ink); }
+.subtabs a.on { color: var(--ink); font-weight: 700; border-bottom-color: var(--accent); }
+
+/* ---------------------------------------------------------------- curriculum tree */
+.training-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 14px 18px; }
+.training-head h2 { margin: 2px 0; font-size: 20px; }
+.facts.compact { margin: 0; border: 0; grid-template-columns: repeat(4, auto); }
+.facts.compact div { padding: 0 16px; }
+.facts.compact dd { font-size: 17px; }
+.curri { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.subj { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 18px 14px; }
+.subj-head { display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.num-tag { font-size: 11.5px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.mat { padding: 4px 0 4px 2px; }
+.mat + .mat { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 10px; }
+.mat-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.mat-head .icon { color: var(--muted); }
+ol.chaps { list-style: none; margin: 0; padding: 0 0 0 7px; border-left: 1px solid var(--line-2); margin-left: 6px; }
+ol.chaps > li { padding: 4px 0 4px 14px; position: relative; }
+ol.chaps > li::before { content: ""; position: absolute; left: 0; top: 16px; width: 9px; border-top: 1px solid var(--line-2); }
+.chap { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.ch-no { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.4em; }
+.chap .types { margin-left: auto; }
+ul.its { list-style: none; margin: 2px 0 0 22px; padding: 0; }
+ul.its li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 14px; background: var(--paper); border-radius: 3px; margin-top: 3px; flex-wrap: wrap; }
+ul.its li .icon { color: var(--muted); }
+ul.its li > .muted { margin-left: auto; }
+table.catalog-table td { vertical-align: middle; }
+.person .kanji { color: var(--ink-2); font-weight: 600; }
+@media (max-width: 760px) {
+  .subnav { margin: -4px 0 14px; gap: 6px; }
+  .subnav .sec-name { border-right: 0; padding-right: 0; width: 100%; padding-top: 2px; }
+  .facts.compact { grid-template-columns: repeat(2, auto); }
+  .chap .types { display: none; }
+}
+
 @media print { .top, .side-nav, .bottom-nav, .tour, .tour-fab { display: none; } }
+.chap .due { min-width: 130px; text-align: right; }
+.chap { padding: 2px 8px 2px 0; }
+ul.its li { margin-left: 0; }

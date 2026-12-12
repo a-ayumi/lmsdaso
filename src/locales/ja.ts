@@ -22,7 +22,7 @@ export const ja = {
   'home.extrasSub': '未完了の件数', 'home.extraAssigned': '追加学習：', 'home.next': '次に学ぶこと', 'home.start': '始める',
   'home.resume': '続きから', 'home.schedule': '標準スケジュール',
   // course / learn
-  'course.title': '研修 F1', 'course.lead': '教材は共通マスター。章ごとに学習し、テキスト・動画・演習・テスト・課題が並びます。',
+  'course.title': '研修・教材', 'course.lead': '研修 › 科目 › 教材 › 章 の順に並んでいます。章の下に、その章で取り組む学習項目（テスト・課題を含む）と標準の期限を表示します。',
   'learn.published': '公開', 'learn.revised': 'この教材は v{v} に改訂されました（{note}）。',
   'learn.keptDone': 'あなたの修了（v{v}）はそのまま有効です。', 'learn.complete': 'この章を完了にする', 'learn.done': '完了',
   'el.text': 'テキスト', 'el.video': '動画', 'el.pdf': 'PDF', 'el.html': 'HTML埋め込み', 'el.test': 'テスト', 'el.assignment': '課題',

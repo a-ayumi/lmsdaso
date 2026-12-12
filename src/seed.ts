@@ -4,7 +4,7 @@ import type {
 
 /** All people, scores and records below are fictional. */
 
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 export const DEMO_TODAY = '2027-02-01';
 export const DEMO_LATER = '2027-02-15'; // "7 days after the Feb cohort started"
 export const MAIN_LEARNER = 'L001';
@@ -75,6 +75,14 @@ b.forEach(x=>x.onchange=()=>{m.innerHTML=b.every(y=>y.checked)?'<span class="ok"
 
 export const DRILL = { html: DRILL_HTML };
 
+const PUB = '2026-12-20T09:00:00';
+const txt = (id: string, ja: string, en: string) => ({ id, type: 'text' as const, title: { ja: '本文', en: 'Reading' }, body: { ja, en } });
+const pdf = (id: string, tj: string, te: string, ja: string, en: string) => ({ id, type: 'pdf' as const, title: { ja: tj, en: te }, body: { ja, en } });
+const mat = (id: string, subject: [string, string], title: [string, string], chapters: Material['versions'][number]['chapters']): Material => ({
+  id, subject: { ja: subject[0], en: subject[1] }, title: { ja: title[0], en: title[1] },
+  versions: [{ version: 1, publishedAt: PUB, publishedBy: 'D01', note: { ja: '初版', en: 'First edition' }, chapters }],
+});
+
 function materials(): Material[] {
   const at = '2026-12-20T09:00:00';
   return [
@@ -91,6 +99,12 @@ function materials(): Material[] {
               ja: 'コンピュータは、目に見える機器（ハードウェア）と、その上で動く命令の集まり（ソフトウェア）でできています。\n業務では、OS・ミドルウェア・アプリケーションの役割の違いを押さえると、障害の切り分けが速くなります。',
               en: 'A computer is made of physical devices (hardware) and the instructions that run on them (software).\nAt work, knowing the roles of the OS, middleware and applications makes troubleshooting much faster.' } },
             { id: 'e101-2', type: 'link', title: { ja: '参考：用語集（架空サイト）', en: 'Reference: glossary (fictional site)' }, url: 'https://example.com/glossary' },
+          ],
+        }, {
+          id: 'ch2', title: { ja: 'OS とファイル', en: 'Operating systems and files' },
+          elements: [
+            txt('e101-3', 'OS は、アプリとハードウェアの間に立って、メモリ・ファイル・プロセスを管理します。\nファイルはディレクトリ（フォルダ）の木構造で管理され、パスで場所を表します。', 'The OS sits between apps and hardware and manages memory, files and processes.\nFiles live in a tree of directories (folders); a path describes where a file is.'),
+            pdf('e101-4', 'パスの書き方.pdf（デモ）', 'Writing paths.pdf (demo)', '絶対パス：/home/user/report.txt\n相対パス：./report.txt\nWindows：C:\\Users\\user\\report.txt', 'Absolute: /home/user/report.txt\nRelative: ./report.txt\nWindows: C:\\Users\\user\\report.txt'),
           ],
         }],
       }],
@@ -145,9 +159,46 @@ function materials(): Material[] {
               en: '1. Classes: public / internal / confidential\n2. Check recipient and class before sending outside\n3. When unsure, ask your manager' } },
             { id: 'e140-3', type: 'survey', title: { ja: 'アンケート', en: 'Survey' }, body: { ja: 'この章は分かりやすかったですか？', en: 'Was this chapter easy to understand?' } },
           ],
+        }, {
+          id: 'ch2', title: { ja: '不審なメールを見分ける', en: 'Spotting suspicious email' },
+          elements: [
+            txt('e140-4', '送信元のドメイン、急がせる文面、添付ファイルやリンクの行き先を確認します。\n開いてしまったら、隠さずすぐに情報システム窓口へ連絡します。', 'Check the sender domain, urgent wording, and where attachments and links lead.\nIf you opened one, report it to the IT desk right away — never hide it.'),
+            pdf('e140-5', '見分け方チェックリスト.pdf（デモ）', 'Checklist.pdf (demo)', '□ 送信元ドメインは正しいか\n□ 期限で急がせていないか\n□ リンク先のURLは想定どおりか', '□ Is the sender domain correct?\n□ Is it rushing you with a deadline?\n□ Does the link go where you expect?'),
+          ],
         }],
       }],
     },
+    mat('MAT-000130', ['Linux', 'Linux'], ['Linux の基本操作', 'Linux Fundamentals'], [
+      { id: 'ch1', title: { ja: 'コマンドの基本', en: 'Basic commands' }, elements: [
+        txt('e130-1', 'ls で一覧、cd で移動、cat で中身の表示。まずはこの3つで、サーバーの中を「見る」ことから始めます。', 'ls lists, cd moves, cat shows contents. Start by just looking around a server with these three.'),
+        pdf('e130-2', 'よく使うコマンド表.pdf（デモ）', 'Command sheet.pdf (demo)', 'ls -l  詳細表示\ncd /var/log  移動\ncat file  表示\ntail -f file  追記を見続ける', 'ls -l  long listing\ncd /var/log  change dir\ncat file  show\ntail -f file  follow appends'),
+      ] },
+      { id: 'ch2', title: { ja: '権限とプロセス', en: 'Permissions and processes' }, elements: [
+        txt('e130-3', 'ファイルには所有者・グループ・その他の3つの権限があります（rwx）。\nps や top で動いているプロセスを確認し、systemctl でサービスを起動・停止します。', 'Files have owner, group and other permissions (rwx).\nUse ps or top to see running processes and systemctl to start or stop services.'),
+      ] },
+    ]),
+    mat('MAT-000150', ['データベース', 'Databases'], ['SQL 入門', 'Introduction to SQL'], [
+      { id: 'ch1', title: { ja: 'SELECT で読む', en: 'Reading with SELECT' }, elements: [
+        txt('e150-1', 'SELECT 列 FROM 表 WHERE 条件 で、必要な行だけを取り出します。\n本番のデータを触るときは、まず件数（COUNT）を確かめる習慣をつけましょう。', 'SELECT columns FROM table WHERE condition fetches just the rows you need.\nWhen touching production data, check the count (COUNT) first.'),
+        pdf('e150-2', 'SQL 早見表.pdf（デモ）', 'SQL cheat sheet.pdf (demo)', 'SELECT name FROM users WHERE dept = \'infra\';\nSELECT COUNT(*) FROM orders;', 'SELECT name FROM users WHERE dept = \'infra\';\nSELECT COUNT(*) FROM orders;'),
+      ] },
+    ]),
+    mat('MAT-000160', ['クラウド', 'Cloud'], ['クラウドの基本', 'Cloud Fundamentals'], [
+      { id: 'ch1', title: { ja: 'クラウドで何が変わるか', en: 'What the cloud changes' }, elements: [
+        txt('e160-1', 'サーバーを買わずに、必要な分だけ借りて使うのがクラウドです。\n責任共有モデル：建物や機器はクラウド事業者、設定やデータは利用者の責任です。', 'The cloud lets you rent what you need instead of buying servers.\nShared responsibility: the provider runs buildings and hardware; you own configuration and data.'),
+        { id: 'e160-2', type: 'video', title: { ja: '動画：クラウドの3つのかたち', en: 'Video: three service models' }, durationSec: 180, segments: [
+          { from: 0, text: { ja: 'IaaS：仮想サーバーを借りる', en: 'IaaS: rent virtual servers' } },
+          { from: 60, text: { ja: 'PaaS：実行環境を借りる', en: 'PaaS: rent a runtime' } },
+          { from: 120, text: { ja: 'SaaS：完成したサービスを使う', en: 'SaaS: use a finished service' } },
+        ] },
+      ] },
+    ]),
+    mat('MAT-000170', ['ビジネス基礎', 'Business basics'], ['報告・連絡・相談', 'Reporting and escalation'], [
+      { id: 'ch1', title: { ja: '結論から伝える', en: 'Lead with the conclusion' }, elements: [
+        txt('e170-1', '報告は「結論 → 理由 → 次の行動」の順に。障害時は、わかっていること・わかっていないこと・次の報告時刻を伝えます。', 'Report as conclusion → reason → next action. During an incident, say what you know, what you don\'t, and when you will update next.'),
+        { id: 'e170-2', type: 'survey', title: { ja: 'アンケート', en: 'Survey' }, body: { ja: 'F1 研修全体の満足度は？', en: 'How satisfied are you with F1 overall?' } },
+      ] },
+    ]),
   ];
 }
 
@@ -183,12 +234,19 @@ function tests(): Test[] {
 
 function items(): Item[] {
   return [
-    { id: 'I01', kind: 'chapter', materialId: 'MAT-000101', chapterId: 'ch1', title: { ja: 'コンピュータの基本', en: 'Computer basics' }, standardDay: 3 },
+    { id: 'I01', kind: 'chapter', materialId: 'MAT-000101', chapterId: 'ch1', title: { ja: 'コンピュータの基本', en: 'Computer basics' }, standardDay: 2 },
+    { id: 'I07', kind: 'chapter', materialId: 'MAT-000101', chapterId: 'ch2', title: { ja: 'OS とファイル', en: 'Operating systems and files' }, standardDay: 3 },
     { id: 'I02', kind: 'chapter', materialId: 'MAT-000123', chapterId: 'ch1', title: { ja: '通信の基本（動画）', en: 'Communication basics (video)' }, standardDay: 6 },
     { id: 'I03', kind: 'chapter', materialId: 'MAT-000123', chapterId: 'ch2', title: { ja: '疎通確認（演習）', en: 'Connectivity check (exercise)' }, standardDay: 10 },
     { id: 'I04', kind: 'assignment', refId: 'F1-P01', materialId: 'MAT-000123', chapterId: 'ch2', title: { ja: '課題：疎通確認の報告書', en: 'Assignment: connectivity report' }, standardDay: 14 },
     { id: 'I05', kind: 'test', refId: 'F1-T01', materialId: 'MAT-000123', chapterId: 'ch3', title: { ja: 'F1 確認テスト', en: 'F1 check test' }, standardDay: 18 },
     { id: 'I06', kind: 'chapter', materialId: 'MAT-000140', chapterId: 'ch1', title: { ja: '情報セキュリティの基本', en: 'Information security basics' }, standardDay: 22 },
+    { id: 'I08', kind: 'chapter', materialId: 'MAT-000140', chapterId: 'ch2', title: { ja: '不審なメールを見分ける', en: 'Spotting suspicious email' }, standardDay: 24 },
+    { id: 'I09', kind: 'chapter', materialId: 'MAT-000130', chapterId: 'ch1', title: { ja: 'Linux コマンドの基本', en: 'Linux basic commands' }, standardDay: 28 },
+    { id: 'I10', kind: 'chapter', materialId: 'MAT-000130', chapterId: 'ch2', title: { ja: '権限とプロセス', en: 'Permissions and processes' }, standardDay: 31 },
+    { id: 'I11', kind: 'chapter', materialId: 'MAT-000150', chapterId: 'ch1', title: { ja: 'SQL：SELECT で読む', en: 'SQL: reading with SELECT' }, standardDay: 34 },
+    { id: 'I12', kind: 'chapter', materialId: 'MAT-000160', chapterId: 'ch1', title: { ja: 'クラウドで何が変わるか', en: 'What the cloud changes' }, standardDay: 37 },
+    { id: 'I13', kind: 'chapter', materialId: 'MAT-000170', chapterId: 'ch1', title: { ja: '報告・連絡・相談', en: 'Reporting and escalation' }, standardDay: 40 },
   ];
 }
 
@@ -198,27 +256,28 @@ function rng(seed: number) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 }
 
-const ORDER = ['I01', 'I02', 'I03', 'I04', 'I05', 'I06'];
+const ORDER = ['I01', 'I07', 'I02', 'I03', 'I04', 'I05', 'I06', 'I08', 'I09', 'I10', 'I11', 'I12', 'I13'];
 
 /**
  * Jan cohort profile on 2027-02-01 (elapsed day 27):
- *  - 29 finished everything
+ *  - 29 on schedule (studying Linux, standard day 28); 9 of them already finished all 13 items
  *  - 6 waiting for instructor review of the report (not counted as delay)
  *  - 8 stuck at the exercise I03 (incl. the main learner L001)
- *  - 4 stuck at the test, 3 stuck at the last chapter
+ *  - 4 stuck at the test, 3 stuck at the security chapter
  */
 function janProfile(i: number): { upTo: number; stuckStatus?: 'not_started' | 'in_progress'; awaiting?: boolean } {
-  if (i === 1) return { upTo: 2, stuckStatus: 'in_progress' };
-  if ([2, 9, 14, 30, 37, 44, 48].includes(i)) return { upTo: 2, stuckStatus: i % 2 ? 'not_started' : 'in_progress' };
-  if ([5, 11, 19, 27, 33, 41].includes(i)) return { upTo: 3, awaiting: true };
-  if ([7, 22, 35, 46].includes(i)) return { upTo: 4, stuckStatus: 'in_progress' };
-  if ([17, 28, 40].includes(i)) return { upTo: 5, stuckStatus: 'not_started' };
-  return { upTo: 6 };
+  if (i === 1) return { upTo: 3, stuckStatus: 'in_progress' };
+  if ([2, 9, 14, 30, 37, 44, 48].includes(i)) return { upTo: 3, stuckStatus: i % 2 ? 'not_started' : 'in_progress' };
+  if ([5, 11, 19, 27, 33, 41].includes(i)) return { upTo: 4, awaiting: true };
+  if ([7, 22, 35, 46].includes(i)) return { upTo: 5, stuckStatus: 'in_progress' };
+  if ([17, 28, 40].includes(i)) return { upTo: 6, stuckStatus: 'not_started' };
+  if ([3, 8, 13, 18, 23, 29, 34, 39, 45].includes(i)) return { upTo: ORDER.length };
+  return { upTo: 8, stuckStatus: 'in_progress' };
 }
 
 const KEY_LEARNERS: Record<string, { name: L; title: L }> = {
-  L001: { name: { ja: '新井 学', en: 'Manabu Arai' }, title: { ja: '受講生・新入社員（1月生）', en: 'Learner, new hire (Jan)' } },
-  L051: { name: { ja: '春野 芽衣', en: 'Mei Haruno' }, title: { ja: '受講生・中途入社（2月生）', en: 'Learner, mid-career hire (Feb)' } },
+  L001: { name: { ja: '睦月 学', en: 'Manabu Mutsuki' }, title: { ja: '受講生・新入社員（1月生）', en: 'Learner, new hire (Jan)' } },
+  L051: { name: { ja: '如月 芽衣', en: 'Mei Kisaragi' }, title: { ja: '受講生・中途入社（2月生）', en: 'Learner, mid-career hire (Feb)' } },
 };
 
 export function createSeed(): State {
@@ -245,10 +304,11 @@ export function createSeed(): State {
     const p: Record<string, ItemProgress> = {};
     if (jan) {
       const prof = janProfile(n);
+      const its = items();
       ORDER.forEach((itemId, idx) => {
-        const std = items()[idx].standardDay;
+        const std = its.find(x => x.id === itemId)!.standardDay;
         if (idx < prof.upTo) {
-          p[itemId] = { status: 'done', doneDay: Math.max(1, std - 1 + Math.floor(r() * 4)), version: 1 };
+          p[itemId] = { status: 'done', doneDay: Math.min(26, Math.max(1, std - 1 + Math.floor(r() * 4))), version: 1 };
         } else if (idx === prof.upTo && prof.awaiting) {
           p[itemId] = { status: 'awaiting_review' };
         } else if (idx === prof.upTo && prof.stuckStatus) {
@@ -265,10 +325,11 @@ export function createSeed(): State {
     } else {
       // Feb cohort state at elapsed day 7 (learned with v2); only visible after the cohort starts
       const k = n - 50;
-      ORDER.forEach((itemId, idx) => {
-        if (idx === 0) p[itemId] = { status: k % 25 === 0 ? 'in_progress' : 'done', doneDay: 2 + (k % 3), version: 1 };
-        else if (idx === 1) p[itemId] = k % 25 === 0 || k % 9 === 0 ? { status: 'in_progress' } : { status: 'done', doneDay: 5 + (k % 2), version: 2 };
-        else if (idx === 2) p[itemId] = { status: k % 3 === 0 ? 'in_progress' : 'not_started' };
+      ORDER.forEach(itemId => {
+        if (itemId === 'I01') p[itemId] = { status: k % 25 === 0 ? 'in_progress' : 'done', doneDay: 1 + (k % 2), version: 1 };
+        else if (itemId === 'I07') p[itemId] = k % 25 === 0 ? { status: 'not_started' } : { status: 'done', doneDay: 2 + (k % 3), version: 1 };
+        else if (itemId === 'I02') p[itemId] = k % 25 === 0 || k % 9 === 0 ? { status: 'in_progress' } : { status: 'done', doneDay: 5 + (k % 2), version: 2 };
+        else if (itemId === 'I03') p[itemId] = { status: k % 3 === 0 ? 'in_progress' : 'not_started' };
         else p[itemId] = { status: 'not_started' };
         if (p[itemId].status !== 'done') delete p[itemId].doneDay;
       });
@@ -310,8 +371,8 @@ export function createSeed(): State {
   }
 
   const T_NAMES: [string, string][] = [
-    ['教野 誠', 'Makoto Kyono'], ['渡辺 真理', 'Mari Watanabe'], ['中川 翔', 'Sho Nakagawa'], ['山口 彩', 'Aya Yamaguchi'],
-    ['外山 守', 'Mamoru Toyama'], ['岡田 理恵', 'Rie Okada'], ['長谷川 誠', 'Makoto Hasegawa'], ['吉田 智子', 'Tomoko Yoshida'], ['石井 亮', 'Ryo Ishii'], ['林 由佳', 'Yuka Hayashi'],
+    ['師岡 教', 'Kyo Morooka'], ['渡辺 真理', 'Mari Watanabe'], ['中川 翔', 'Sho Nakagawa'], ['山口 彩', 'Aya Yamaguchi'],
+    ['余所 遠', 'Toru Yoso'], ['岡田 理恵', 'Rie Okada'], ['長谷川 誠', 'Makoto Hasegawa'], ['吉田 智子', 'Tomoko Yoshida'], ['石井 亮', 'Ryo Ishii'], ['林 由佳', 'Yuka Hayashi'],
   ];
   const staff: User[] = [
     ...T_NAMES.map(([ja, en], k): User => ({
@@ -324,10 +385,10 @@ export function createSeed(): State {
         : { ja: '他研修の担当（F1の担当なし）', en: 'Other trainings (no F1 learners)' },
     })),
     { id: 'D01', role: 'developer', name: { ja: '作田 創', en: 'Hajime Sakuta' }, title: { ja: '教材開発者', en: 'Content developer' } },
-    { id: 'O01', role: 'operator', name: { ja: '運野 進', en: 'Susumu Unno' }, title: { ja: '研修運用担当', en: 'Training operations' } },
-    { id: 'A01', role: 'admin', name: { ja: '守谷 堅', en: 'Ken Moriya' }, title: { ja: 'システム管理者', en: 'System administrator' } },
-    { id: 'S01', role: 'sales', name: { ja: '商野 結', en: 'Yui Shono' }, title: { ja: '営業・キャリアアドバイザー', en: 'Sales / career advisor' } },
-    { id: 'E01', role: 'executive', name: { ja: '経堂 拓', en: 'Taku Kyodo' }, title: { ja: '執行役員（人材開発担当）', en: 'Executive officer, talent development' } },
+    { id: 'O01', role: 'operator', name: { ja: '運野 回', en: 'Mawaru Unno' }, title: { ja: '研修運用担当', en: 'Training operations' } },
+    { id: 'A01', role: 'admin', name: { ja: '管谷 守', en: 'Mamoru Sugaya' }, title: { ja: 'システム管理者', en: 'System administrator' } },
+    { id: 'S01', role: 'sales', name: { ja: '営田 結', en: 'Yui Eida' }, title: { ja: '営業・キャリアアドバイザー', en: 'Sales / career advisor' } },
+    { id: 'E01', role: 'executive', name: { ja: '経堂 治', en: 'Osamu Kyodo' }, title: { ja: '執行役員（人材開発担当）', en: 'Executive officer, talent development' } },
   ];
 
   return {
