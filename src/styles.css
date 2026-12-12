@@ -971,3 +971,17 @@ ol.sub-edit { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex
 button.danger { background: var(--red); border-color: var(--red); color: #fff; }
 .danger-text { color: var(--red) !important; }
 .modal .form-grid + fieldset, .modal .callout { margin-top: 8px; }
+
+/* v0.10 — requirements page */
+.ok-text { color: var(--green); font-weight: 600; }
+.verdict { border: 1px solid var(--line-2); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 14px 18px; background: var(--panel); }
+.verdict h2 { margin-top: 0; }
+.verdict li { margin-bottom: 6px; }
+table.req td { vertical-align: top; }
+table.req td:nth-child(2) { min-width: 220px; }
+table.req td:nth-child(4) { min-width: 240px; }
+.feas-ok { color: var(--green); font-weight: 600; }
+.feas-mid { color: var(--amber, #b7791f); font-weight: 600; }
+.feas-care { color: var(--red); font-weight: 600; }
+ol.decide-list li { margin-bottom: 6px; }
+.app.is-info .seg button.on { background: var(--ink); color: var(--bg); }

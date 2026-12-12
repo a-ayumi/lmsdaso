@@ -133,6 +133,7 @@ export const FEATURES: Feature[] = [
   f('F105', 7, '予算・実績・着地（年次〜週次、部署・研修別）', 'Budget, actual, landing (year–week, by dept/training)', 'P1', '/finance', 'executive'),
   f('F106', 7, '担当受講生の一覧・比較・印（営業）', 'Account list, compare and flags (sales)', 'P1', '/accounts', 'sales'),
   f('F108', 4, '研修マスタの作成・修正（科目・時間・休止）', 'Training master: create / edit subjects, hours, deactivate', 'P1', '/cohorts', 'admin'),
+  f('F109', 2, '研修・科目ページ（階層の行き来、科目ごとの概要・ゴール・教材）', 'Training & subject pages (hierarchy, per-subject goals & materials)', 'P0', '/course', 'learner'),
   f('F107', 7, '提案資料（項目選択・AI推薦文・印刷）', 'Proposal (choose items, AI recommendation, print)', 'P2', '/proposal/L001', 'sales'),
 ];
 

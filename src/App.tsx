@@ -18,7 +18,7 @@ import { Audit, Extras, OpsProgress } from './pages/operator';
 import { Kpi, Notifications, Roadmap } from './pages/executive';
 import * as XL from './pages/ext-learner';
 import * as XS from './pages/ext-staff';
-import { Architecture, Catalog, Cost, ROLE_NAME, Welcome } from './pages/info';
+import { Architecture, Catalog, Cost, Requirements, ROLE_NAME, Welcome } from './pages/info';
 import { DEMO_NOTES_ID } from './components/demo';
 import { Palette, type PaletteEntry } from './components/palette';
 import { Badge } from './components/ui';
@@ -77,7 +77,7 @@ const hit = (p: Page, path: string) => path.startsWith(p.href) || !!p.match?.tes
 
 const HOME: Record<Role, string> = { learner: '/home', instructor: '/teach', developer: '/board', admin: '/users', sales: '/accounts', executive: '/finance' };
 
-const COMMON = 'welcome|catalog|architecture|cost|roadmap|help|search|settings|login|notifications';
+const COMMON = 'welcome|catalog|architecture|cost|roadmap|requirements|help|search|settings|login|notifications';
 const ALLOWED: Record<Role, RegExp> = {
   learner: /^\/(home|mypage|course|training|subject|lpath|learn|test|assignment|extra|history|plan|path|growth|review|career|qualifications|trainings|calendar|live|tutor|roleplay|lab|quest|community|portfolio)/,
   instructor: /^\/(teach|reviews|questions|grades|learner\/|progress|ops|extras|attendance|exceptions|draft-review|course|training|subject|learn|surveys|calendar|live)/,
@@ -87,7 +87,7 @@ const ALLOWED: Record<Role, RegExp> = {
   executive: /^\/(finance|kpi|reports)/,
 };
 const allowed = (role: Role, path: string) => new RegExp(`^/(${COMMON})`).test(path) || ALLOWED[role].test(path);
-const INFO = /^\/(welcome|architecture|cost|catalog|roadmap)/;
+const INFO = /^\/(welcome|architecture|cost|catalog|roadmap|requirements)/;
 
 // ------------------------------------------------------------- guided demo
 
@@ -286,7 +286,7 @@ export default function App() {
   } else {
     const r: Record<string, () => ReactNode> = {
       welcome: () => <Welcome onStartTour={() => { startTour(); location.hash = '#/finance'; actions.switchUser('E01'); }} />,
-      architecture: () => <Architecture />, cost: () => <Cost />, catalog: () => <Catalog />,
+      architecture: () => <Architecture />, requirements: () => <Requirements />, cost: () => <Cost />, catalog: () => <Catalog />,
       home: () => <Home />, path: () => <CareerPath />, lpath: () => <LearningPath stageId={parts[1]} />,
       training: () => <TrainingPage id={parts[1]} />, subject: () => <SubjectPage trainingId={parts[1]} no={Number(parts[2]) || 1} />, growth: () => <Growth />,
       teach: () => <TeachHome />, grades: () => <Grades />, learner: () => <LearnerDetail id={parts[1]} />, board: () => <Board />, 'draft-review': () => <DraftReview />,
@@ -330,9 +330,11 @@ export default function App() {
         <a className="brand" href="#/welcome"><span className="logo" aria-hidden>LMS</span><span className="brand-name">{info ? tt('研修LMS 製品案内', 'Training LMS — guide') : tt('研修LMS デモ', 'Training LMS demo')}</span></a>
         {info ? <nav className="top-links" aria-label="reference">
           <a href="#/welcome" className={path.startsWith('/welcome') ? 'on' : ''}>{tt('製品案内', 'Product')}</a>
+          <a href="#/requirements" className={path.startsWith('/requirements') ? 'on' : ''}>{tt('要件と設計', 'Requirements')}</a>
           <a href="#/catalog" className={path.startsWith('/catalog') ? 'on' : ''}>{tt('機能一覧', 'Features')}</a>
           <a href="#/architecture" className={path.startsWith('/architecture') ? 'on' : ''}>{tt('構成', 'Architecture')}</a>
           <a href="#/cost" className={path.startsWith('/cost') ? 'on' : ''}>{tt('費用', 'Cost')}</a>
+          <a href="#/roadmap" className={path.startsWith('/roadmap') ? 'on' : ''}>{tt('進め方', 'Roadmap')}</a>
         </nav> : <a className="btn ghost small mode-switch to-info" href="#/welcome"><Icon name="arrowLeft" size={14} />{tt('製品案内', 'Guide')}</a>}
         {info ? <div className="top-right">
           <button className="ghost small" onClick={() => actions.setLang(lang === 'ja' ? 'en' : 'ja')} aria-label="language">{lang === 'ja' ? 'EN' : 'JA'}</button>

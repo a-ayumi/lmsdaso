@@ -6,6 +6,8 @@ import { PhaseTag } from '../components/ui';
 import { Icon } from '../components/icons';
 import { CATEGORIES, FEATURES, PHASE_LABEL, type Phase } from '../content/features';
 import type { L, Role } from '../types';
+import { PATHS } from '../analytics';
+import { CATALOG } from '../content/curriculum';
 
 /** Which demo persona opens a screen for each role. */
 export const ROLE_PERSONA: Record<Role, string> = {
@@ -35,10 +37,10 @@ const CAST: { id: string; href: string; kanji: L; does: L }[] = [
   { id: 'E01', href: '/finance', kanji: { ja: '長岡＝長（おさ）／統＝統べる', en: 'Nagaoka = head / Osamu = to oversee' }, does: { ja: '人材開発部の部長。研修の予算に対して、費用・修了・成績がどう着地するかを見て、投資と打ち手を決める。', en: 'Head of talent development. Watches how spend, completions and scores land against budget, and decides where to invest and act.' } },
   { id: 'L001', href: '/home', kanji: { ja: '睦月＝1月／学＝学ぶ', en: 'Mutsuki = January / Manabu = to learn' }, does: { ja: '1月生の新入社員。ネットワークの動画 03:25 がわからず演習で止まっている。質問し、報告書を出し、追加学習に取り組む。', en: 'January new hire, stuck at the exercise after the 03:25 video. Asks, submits a report, does extra learning.' } },
   { id: 'L051', href: '/home', kanji: { ja: '如月＝2月／芽衣＝芽吹く', en: 'Kisaragi = February / Mei = sprouting' }, does: { ja: '2月生の中途入社。改訂後の教材 v2 で学ぶ。1月生と同じ「開講7日目」で比べられる。', en: 'February mid-career hire on revised v2 — compared with January at the same day 7.' } },
-  { id: 'T01', href: '/reviews', kanji: { ja: '師岡＝師（先生）／教＝教える', en: 'Morooka = teacher / Kyo = to teach' }, does: { ja: 'F1 の担当講師（L001–L025）。承認待ちと遅れのアラートを毎朝見て、報告書を承認・差し戻し、遅れている人に追加学習を出し、質問を教材開発へ回す。', en: 'F1 instructor for L001–L025. Checks reviews and delay alerts each morning, approves or returns reports, assigns extra learning and forwards questions.' } },
-  { id: 'D01', href: '/requests', kanji: { ja: '作田＝作る／創＝創る', en: 'Sakuta = make / Hajime = create' }, does: { ja: '教材開発者。質問をもとにしたAIの修正案を確認し、手を入れて新しい版を公開する。', en: 'Content developer. Reviews the AI revision built from questions, edits it and publishes a new version.' } },
-  { id: 'A01', href: '/users', kanji: { ja: '管谷＝管理／守＝守る', en: 'Sugaya = administration / Mamoru = to protect' }, does: { ja: 'システム管理者。ユーザー・権限・セキュリティ・バックアップを守る。', en: 'System admin. Guards users, permissions, security and backups.' } },
-  { id: 'S01', href: '/sales', kanji: { ja: '営田＝営業／結＝結ぶ', en: 'Eida = sales / Yui = to connect' }, does: { ja: '営業・キャリアアドバイザー。担当組織の研修履歴を、社内用と顧客向けに分けて出す。', en: 'Sales and career adviser. Produces training records for their accounts, internal and client-facing.' } },
+  { id: 'T01', href: '/teach', kanji: { ja: '師岡＝師（先生）／教＝教える', en: 'Morooka = teacher / Kyo = to teach' }, does: { ja: 'F1 の担当講師（L001–L025）。承認待ちと遅れのアラートを毎朝見て、報告書を承認・差し戻し、遅れている人に追加学習を出し、質問を教材開発へ回す。', en: 'F1 instructor for L001–L025. Checks reviews and delay alerts each morning, approves or returns reports, assigns extra learning and forwards questions.' } },
+  { id: 'D01', href: '/board', kanji: { ja: '作田＝作る／創＝創る', en: 'Sakuta = make / Hajime = create' }, does: { ja: '教材開発者。レビュー依頼の進み具合をボードで追い、質問をもとにしたAIの修正案に手を入れ、できた教材をそのまま LMS に公開する。', en: 'Content developer. Tracks reviews on a board, edits AI revisions built from questions, and publishes finished content straight to the LMS.' } },
+  { id: 'A01', href: '/users', kanji: { ja: '管谷＝管理／守＝守る', en: 'Sugaya = administration / Mamoru = to protect' }, does: { ja: 'システム管理者。研修の実施回を作って直し、ユーザーにタグ（役割・所属・開講回）を付け、権限・セキュリティ・バックアップを守る。', en: 'System admin. Creates and edits training runs, tags users (role, department, cohort) and guards permissions, security and backups.' } },
+  { id: 'S01', href: '/accounts', kanji: { ja: '営田＝営業／結＝結ぶ', en: 'Eida = sales / Yui = to connect' }, does: { ja: '営業・キャリアアドバイザー。担当の受講生を一覧・比較して「遅れ気味」「有望」を見つけ、提案資料をつくる。', en: 'Sales and career adviser. Lists and compares assigned learners to spot who is behind or promising, and builds proposals.' } },
 ];
 
 const STORY: { date: string; who: string; text: L }[] = [
@@ -58,8 +60,11 @@ export function Welcome({ onStartTour }: { onStartTour: () => void }) {
   const enter = useEnter();
   const count = (n: number) => n.toLocaleString();
   const entities: { name: L; n?: number; note: L }[] = [
-    { name: { ja: '研修', en: 'Training' }, n: 1, note: { ja: 'F1 IT基礎。研修マスターと開講回は別に持つ', en: 'F1 IT basics. Masters and cohorts are kept apart' } },
-    { name: { ja: '開講回', en: 'Cohort' }, n: s.cohorts.length, note: { ja: '1月生・2月生。開講回ごとに教材の版を固定', en: 'Jan and Feb. Each cohort pins a content version' } },
+    { name: { ja: 'キャリアパス・段階', en: 'Career paths & stages' }, n: PATHS.length, note: { ja: '職種ごとに Lv1〜3。段階ごとにラーニングパス（受ける研修）', en: 'Lv1–3 per role; each stage has a learning path of trainings' } },
+    { name: { ja: '研修（マスタ）', en: 'Training (master)' }, n: CATALOG.length, note: { ja: '科目と時間を持つ。管理者が作成・修正・休止', en: 'Holds subjects and hours; admins create, edit, deactivate' } },
+    { name: { ja: '科目', en: 'Subjects' }, n: CATALOG.reduce((a, c) => a + c.subjects.length, 0), note: { ja: '研修の中の区切り。科目ページに概要・ゴール・教材', en: 'Sections of a training; each has a page with goals and materials' } },
+    { name: { ja: '実施回（開講回）', en: 'Runs (cohorts)' }, n: s.cohorts.length, note: { ja: '期間・募集・定員・会場・講師。開講回ごとに教材の版を固定（研修実施画面には他研修の回も）', en: 'Dates, recruiting, seats, venue, instructors; each pins a content version' } },
+    { name: { ja: 'タグ', en: 'Tags' }, note: { ja: '役割・所属・開講回・任意。階層なし・複数可。権限は役割タグだけ', en: 'Role, department, cohort, custom; flat and combinable. Only role tags grant permissions' } },
     { name: { ja: '教材', en: 'Material' }, n: s.materials.length, note: { ja: '共通マスター。章は教材の中の区切り', en: 'Shared master; chapters live inside a material' } },
     { name: { ja: '版', en: 'Version' }, n: s.materials.reduce((a, m) => a + m.versions.length, 0), note: { ja: '公開後は書き換えない。旧版の修了・質問位置を保持', en: 'Immutable once published; old completions and question positions are kept' } },
     { name: { ja: '学習項目', en: 'Learning item' }, n: s.items.length, note: { ja: '章・テスト・課題。標準日数つき', en: 'Chapters, tests, assignments with standard days' } },
@@ -70,7 +75,9 @@ export function Welcome({ onStartTour }: { onStartTour: () => void }) {
     { name: { ja: '質問・修正依頼', en: 'Questions & requests' }, n: s.feedback.length, note: { ja: '教材の版と動画の秒数を記録', en: 'Records content version and video second' } },
     { name: { ja: '追加学習', en: 'Extra learning' }, n: s.extras.length, note: { ja: '割当の一括取り消しも記録', en: 'Batch cancellations are logged too' } },
     { name: { ja: '通知', en: 'Notifications' }, n: s.notifications.length, note: { ja: 'LMS内が基本。メール・Teamsは後段', en: 'In-app first; email and Teams later' } },
-    { name: { ja: '資格・キャリアパス', en: 'Certifications & career paths' }, note: { ja: '資格の証明書承認、AIランク、スキルマップ（2次開発）', en: 'Certificate approval, AI rank, skill map (phase 2)' } },
+    { name: { ja: '予算・費用', en: 'Budget & spend' }, note: { ja: '部長の予実・着地。本番は経理データを取込（デモは架空値）', en: 'Dept head plan/actual/landing; imported from finance in production (fictional here)' } },
+    { name: { ja: 'やりとり・共有メモ', en: 'Threads & shared notes' }, note: { ja: '受講生と講師のコメント、講師間メモ、教材の段落コメント', en: 'Learner–instructor comments, instructor notes, paragraph comments' } },
+    { name: { ja: '資格', en: 'Certifications' }, note: { ja: '資格の証明書承認、AIランク、スキルマップ（2次開発）', en: 'Certificate approval, AI rank, skill map (phase 2)' } },
     { name: { ja: '操作履歴', en: 'Audit log' }, n: s.audit.length, note: { ja: '承認・出力・例外・訂正を誰がいつ行ったか', en: 'Who approved, exported, granted or corrected what, and when' } },
   ];
   return (
@@ -139,7 +146,7 @@ export function Welcome({ onStartTour }: { onStartTour: () => void }) {
 
       <section>
         <h2>{tt('管理対象', 'What the system manages')}</h2>
-        <p className="hier">{[tt('研修', 'Training'), tt('開講回', 'Cohort'), tt('学習項目', 'Item'), tt('教材', 'Material'), tt('版', 'Version'), tt('章', 'Chapter'), tt('要素（テキスト・動画・PDF・HTML・テスト・課題・アンケート）', 'Element (text, video, PDF, HTML, test, assignment, survey)')].map((x, i, a) => <span key={i}>{x}{i < a.length - 1 && <Icon name="arrow" size={12} />}</span>)}</p>
+        <p className="hier">{[tt('キャリアパス', 'Career path'), tt('ラーニングパス', 'Learning path'), tt('研修', 'Training'), tt('実施回', 'Run'), tt('科目', 'Subject'), tt('学習項目', 'Item'), tt('教材', 'Material'), tt('版', 'Version'), tt('章', 'Chapter'), tt('要素（テキスト・動画・PDF・HTML・テスト・課題・アンケート）', 'Element (text, video, PDF, HTML, test, assignment, survey)')].map((x, i, a) => <span key={i}>{x}{i < a.length - 1 && <Icon name="arrow" size={12} />}</span>)}</p>
         <table className="entities">
           <thead><tr><th>{tt('対象', 'Entity')}</th><th className="num">{tt('デモ件数', 'In demo')}</th><th>{tt('ポイント', 'Notes')}</th></tr></thead>
           <tbody>{entities.map((e, i) => <tr key={i}><td>{L(e.name)}</td><td className="num">{e.n === undefined ? '—' : count(e.n)}</td><td className="small">{L(e.note)}</td></tr>)}</tbody>
@@ -150,15 +157,16 @@ export function Welcome({ onStartTour }: { onStartTour: () => void }) {
         <div>
           <h2>{tt('デモの見方', 'How to use the demo')}</h2>
           <ol className="plain">
-            <li>{tt('右上で人物を切り替えると、その人の権限で画面が変わります。背景と色も役割ごとに変わります。', 'Switch person at the top right; screens follow that person\'s permissions. Colours change by role.')}</li>
+            <li>{tt('右上で人物を選ぶと、その人のホームが開きます（PoC だけの動き）。画面はその人の権限に従い、色も役割ごとに変わります。', 'Pick a person at the top right to open their home (PoC only). Screens follow their permissions; colours change by role.')}</li>
             <li>{tt('操作した内容はこのブラウザの中だけに保存され、人物を切り替えても引き継がれます。', 'Everything you do is saved only in this browser and carries over between people.')}</li>
-            <li>{tt('画面ごとの機能の番号と段階（初期・本番候補・2次開発・高度化）は、デモナビの「この画面の説明」に出ます。', 'Feature numbers and phases for each screen appear under "About this screen" in the demo guide.')}</li>
+            <li>{tt('デモナビは開いている画面に連動します。画面の説明・タブ・画面内の切り替え・見出しの一覧が出て、押すとその場所へ移動します。機能番号と段階もここに出ます。', 'The demo navigator follows the open screen: description, tabs, switches and headings (click to jump), plus feature numbers and phases.')}</li>
             <li>{tt('右上の ↺ で最初の状態に戻せます。', 'Reset with ↺ at the top right.')}</li>
           </ol>
         </div>
         <div>
           <h2>{tt('関連ページ', 'Related pages')}</h2>
           <ul className="links">
+            <li><a href="#/requirements"><Icon name="check" size={16} /> {tt('要件と設計の対応・AWS での実現性・増減のしかた', 'Requirements ↔ design, AWS feasibility, how to change')}</a></li>
             <li><a href="#/catalog"><Icon name="grid" size={16} /> {tt(`機能一覧（${FEATURES.length}件）と、それぞれのデモ画面`, `All ${FEATURES.length} features and their demo screens`)}</a></li>
             <li><a href="#/architecture"><Icon name="layers" size={16} /> {tt('アーキテクチャ（AWS構成）', 'Architecture (AWS)')}</a></li>
             <li><a href="#/cost"><Icon name="yen" size={16} /> {tt('構築費用・運用費用', 'Build and running cost')}</a></li>
@@ -189,6 +197,9 @@ const LAYERS: { id: string; name: L; svc: string; demo: L; group: 'edge' | 'app'
   { id: 'L13', group: 'ops', name: { ja: 'バックアップ', en: 'Backup' }, svc: 'AWS Backup (weekly, 4 generations)', demo: { ja: '復元テストの模擬', en: 'Simulated restore drill' } },
   { id: 'L14', group: 'ops', name: { ja: '構築・移行', en: 'Build & migration' }, svc: 'IaC (CDK / Terraform) / Git / CI', demo: { ja: 'GitHub Actions で自動公開', en: 'GitHub Actions deploy' } },
   { id: 'L15', group: 'app', name: { ja: '在席・実習', en: 'Presence & labs' }, svc: 'Realtime (API GW WebSocket / AppSync) when needed / isolated lab', demo: { ja: '在席表示・ラボの模擬', en: 'Mock presence & labs' } },
+  { id: 'L16', group: 'edge', name: { ja: '動画配信', en: 'Video delivery' }, svc: 'S3 + CloudFront signed URL; MediaConvert (HLS) when needed', demo: { ja: '埋め込みの模擬動画', en: 'Mock embedded video' } },
+  { id: 'L17', group: 'app', name: { ja: '設定・機能フラグ', en: 'Settings & feature flags' }, svc: 'AWS AppConfig / settings table in RDS', demo: { ja: 'しきい値はコード内の定数', en: 'Thresholds are constants in code' } },
+  { id: 'L18', group: 'data', name: { ja: '外部データ取込', en: 'External data import' }, svc: 'S3 drop + Lambda (HR / finance / sales CSV), adapters', demo: { ja: '架空の予算・単価', en: 'Fictional budget and prices' } },
 ];
 
 export function Architecture() {
@@ -207,7 +218,7 @@ export function Architecture() {
   return (
     <div className="stack doc">
       <header className="page-head"><p className="eyebrow">{tt('説明資料', 'Reference')}</p><h1>{tt('アーキテクチャ', 'Architecture')}</h1>
-        <p className="muted">{tt('本番を想定した AWS の論理構成（台帳 L01〜L15）。サーバーを常時動かさない構成を基本にして、使った分だけ費用がかかるようにしています。', 'Logical AWS design for production (register layers L01–L15). Mostly serverless, so cost follows usage.')}</p></header>
+        <p className="muted">{tt('本番を想定した AWS の論理構成（台帳 L01〜L18）。サーバーを常時動かさない構成を基本にして、使った分だけ費用がかかるようにしています。', 'Logical AWS design for production (register layers L01–L18). Mostly serverless, so cost follows usage.')}</p></header>
 
       <section className="arch" aria-label={tt('構成図', 'Diagram')}>
         <div className="arch-col"><p className="arch-h">{tt('利用者', 'Users')}</p>
@@ -243,8 +254,10 @@ export function Architecture() {
             <li>{tt('DB制約・トランザクション・送信待ち記録で二重登録を防ぐ。', 'DB constraints, transactions and an outbox prevent duplicates.')}</li>
             <li>{tt('バックアップは週1回・4世代。RTO 5時間・RPO 7日。DBとS3を版・キー・チェックサムで照合。', 'Weekly backup, 4 generations. RTO 5 h, RPO 7 days. DB and S3 reconciled by version, key and checksum.')}</li>
             <li>{tt('外部連携（メール・Teams・人事・営業システム）は任意。なくてもLMS本体は動く。', 'External integrations are optional; the LMS works without them.')}</li>
+            <li>{tt('権限は「役割タグ × 操作 × 範囲」の表で判定し、画面・API・検索・出力・AI のすべてで同じ判定を使う。', 'Permissions = role tag × action × scope, applied the same way to screens, APIs, search, exports and AI.')}</li>
+            <li>{tt('機能の ON/OFF としきい値は機能フラグと設定テーブルに置き、作り直さずに増減・調整する。', 'Feature toggles and thresholds live in flags and a settings table, so changes need no rebuild.')}</li>
           </ul>
-          <p className="muted small">{tt('未決：保存期間、権限表の確定、同時接続の想定、性能の閾値、費用の上限、運用責任者。', 'Open: retention, final permission table, concurrency, performance thresholds, budget cap, owner.')}</p>
+          <p className="muted small">{tt('未決：保存期間、権限表の確定、同時接続の想定、性能の閾値、費用の上限、運用責任者。', 'Open: retention, final permission table, concurrency, performance thresholds, budget cap, owner.')} <a href="#/requirements">{tt('要件との対応・実現性 →', 'Requirements & feasibility →')}</a></p>
         </div>
       </section>
     </div>
@@ -270,12 +283,14 @@ const RUN: { name: L; svc: string; usd: Tier }[] = [
   { name: { ja: '監視・監査', en: 'Monitoring & audit' }, svc: 'CloudWatch / CloudTrail', usd: [5, 12, 30] },
   { name: { ja: 'バックアップ', en: 'Backup' }, svc: 'AWS Backup', usd: [1, 4, 12] },
   { name: { ja: '字幕・音声・意味検索', en: 'Captions, audio, semantic search' }, svc: 'Transcribe / pgvector', usd: [0, 8, 40] },
+  { name: { ja: '動画変換（HLS・任意）', en: 'Video transcoding (HLS, optional)' }, svc: 'MediaConvert', usd: [0, 5, 20] },
+  { name: { ja: '設定・機能フラグ', en: 'Settings & feature flags' }, svc: 'AppConfig', usd: [0, 1, 2] },
 ];
 
 const BUILD: { phase: Phase; pm: number; scope: L }[] = [
-  { phase: 'P0', pm: 15, scope: { ja: '受講・テスト・PDF提出・講師承認・質問→教材改訂・追加学習・権限・CSV・監査・AWS基盤', en: 'Learning, tests, PDF submission, approval, question → revision, extra learning, permissions, CSV, audit, AWS base' } },
-  { phase: 'P1', pm: 10, scope: { ja: '応募・開講回・出欠・アンケート・資格集計・暗号化・バックアップ・監視・負荷試験・移行', en: 'Applications, cohorts, attendance, surveys, certifications, encryption, backup, monitoring, load test, migration' } },
-  { phase: 'P2', pm: 18, scope: { ja: '問題バンク・予約公開・学習計画・検索・AIチューター・ロールプレイ・ポートフォリオ・通知連携・SCORM/LTI', en: 'Question bank, scheduled publishing, plans, search, AI tutor, role-play, portfolio, notifications, SCORM/LTI' } },
+  { phase: 'P0', pm: 18, scope: { ja: '受講・テスト・PDF提出・講師承認・質問→教材改訂・追加学習・権限・CSV・監査・AWS基盤／受講生ホーム・研修と科目ページ・予実、講師ホーム・成績進捗、改訂の効果', en: 'Learning, tests, PDF submission, approval, question → revision, extra learning, permissions, CSV, audit, AWS base / learner home, training & subject pages, plan vs actual, instructor home, grades, revision effect' } },
+  { phase: 'P1', pm: 16, scope: { ja: '応募・研修実施と研修マスタ・出欠・アンケート・資格集計・暗号化・バックアップ・監視・負荷試験・移行／キャリア・ラーニングパス、やりとり・共有メモ、教材レビューとボード・直接公開、部長の予実（データ取込含む）、営業の一覧比較、タグ管理、設定・機能フラグ', en: 'Applications, runs & masters, attendance, surveys, certifications, encryption, backup, monitoring, load test, migration / career & learning paths, threads & notes, review board & direct publish, dept head plan vs actual (with data import), sales compare, tags, settings & flags' } },
+  { phase: 'P2', pm: 19, scope: { ja: '問題バンク・予約公開・学習計画・検索・AIチューター・ロールプレイ・ポートフォリオ・通知連携・SCORM/LTI／提案資料（AI推薦文）', en: 'Question bank, scheduled publishing, plans, search, AI tutor, role-play, portfolio, notifications, SCORM/LTI / proposals (AI recommendation)' } },
   { phase: 'P3', pm: 14, scope: { ja: 'スキルギャップ診断・事前診断・コミュニティ・仮想ラボ・分岐演習・クエスト', en: 'Skill-gap diagnosis, pre-assessment, community, virtual labs, branching, quests' } },
 ];
 
@@ -335,7 +350,8 @@ export function Cost() {
           <h2>{tt('AWS 以外の運用費用', 'Other running cost')}</h2>
           <table><tbody>
             <tr><td>{tt('システム運用（監視・パッチ・問い合わせ）', 'System ops (monitoring, patches, support)')}</td><td className="num">{tt('0.3 人月／月', '0.3 PM / month')}</td></tr>
-            <tr><td>{tt('研修運用（割当・集計・応募対応）', 'Training ops (assignment, reports, applications)')}</td><td className="num">{tt('既存業務の置き換え', 'Replaces current work')}</td></tr>
+            <tr><td>{tt('研修運用業務（割当・集計・応募対応。専任の役割は置かず講師・管理者が担う）', 'Training ops work (assignment, reports, applications — done by instructors and admins, no separate role)')}</td><td className="num">{tt('既存業務の置き換え', 'Replaces current work')}</td></tr>
+            <tr><td>{tt('機能の追加（小さな画面1つ）', 'Adding a feature (one small screen)')}</td><td className="num">{tt('0.5〜1 人月（仮置き）', '0.5–1 PM (placeholder)')}</td></tr>
             <tr><td>{tt('脆弱性診断（年1回）', 'Security assessment (yearly)')}</td><td className="num">{tt('別途見積もり', 'Quoted separately')}</td></tr>
             <tr><td>{tt('Entra ID・Microsoft 365', 'Entra ID, Microsoft 365')}</td><td className="num">{tt('既存契約内', 'Existing licence')}</td></tr>
           </tbody></table>
@@ -382,6 +398,135 @@ export function Catalog() {
         ))}</tbody>
       </table>
       <p className="muted small">{tt(`${list.length} 件を表示。段階は台帳の案で、後の合意で変わることがあります。`, `${list.length} shown. Phases follow the register and may change.`)}</p>
+    </div>
+  );
+}
+
+// ================================================================ requirements ↔ design
+
+type ReqState = 'demo' | 'decide';
+interface Req { role: Role; need: L; screen: string; fids: string; aws: L; state: ReqState; note?: L }
+const r = (role: Role, ja: string, en: string, screen: string, fids: string, aja: string, aen: string, state: ReqState = 'demo', nja?: string, nen?: string): Req =>
+  ({ role, need: { ja, en }, screen, fids, aws: { ja: aja, en: aen }, state, note: nja ? { ja: nja, en: nen ?? nja } : undefined });
+
+const REQS: Req[] = [
+  r('learner', 'いま受けている研修とキャリアパスが分かる', 'See current training and career path', '/home', 'F097 F098', 'RDS（パス・段階・研修マスタ）を Lambda で返す', 'RDS path/stage/training masters via Lambda'),
+  r('learner', 'キャリアパス → ラーニングパス → 研修 → 科目 の階層でたどれる', 'Navigate career path → learning path → training → subject', '/path', 'F098', '階層はマスタの親子関係。画面は同じ API を段ごとに呼ぶだけ', 'Parent/child masters; each level calls the same API', 'decide', '各段階の期間目安・進む条件の正式な値', 'Official stage timing and exit conditions'),
+  r('learner', '科目一覧は「科目名・進捗・次にやること」だけ。詳細は科目ページ', 'Subject list shows name, progress, next only; details on subject page', '/course', 'F097', '進捗は確定実績テーブルから SQL で集計', 'Progress aggregated by SQL from confirmed records'),
+  r('learner', '今やること・次にやること・今週のスケジュール', 'Now, next and this week', '/home', 'F097', '標準日数と実績から Lambda が算出。夜間に EventBridge で遅れ判定', 'Lambda from standard days and records; nightly delay check via EventBridge'),
+  r('learner', 'テスト・課題は「やること」の項目程度に見せる', 'Tests and assignments shown as to-dos only', '/home', 'F097', '学習項目の種別で表示を分けるだけ', 'Display by item kind only'),
+  r('learner', '進捗・成績の予実差が見えて、頑張りたくなる', 'Plan vs actual that motivates', '/growth', 'F099', '予実・着地は SQL ビュー。励ましの文はルールで生成（AI不要）', 'SQL views for plan/actual/landing; encouragement by rules (no AI)'),
+  r('learner', '計画の基準は「研修」か「キャリア/ラーニングパス」を選べる', 'Plan basis: training or career/learning path', '/path', 'F098', '受講生ごとの計画設定テーブル', 'Per-learner plan settings table'),
+  r('learner', '新卒と中途を分けない', 'No split between new grads and mid-career', '/home', 'F097 F003', '同じ画面・同じデータ。管理側で必要なら「中途入社」タグで絞り込むだけ', 'Same screens and data; filter by a tag if needed'),
+  r('instructor', '承認待ちを前面に', 'Pending approvals up front', '/teach', 'F100', '提出テーブルの状態で抽出', 'Filtered by submission status'),
+  r('instructor', '遅れなどのアラートを受講生ごとに', 'Per-learner alerts (behind etc.)', '/teach', 'F100', '夜間集計＋閾値は設定テーブル', 'Nightly aggregation; thresholds in a settings table', 'decide', 'アラートの閾値（いまは3日遅れ・70点未満・C/E評価など）', 'Thresholds (now 3 days late, <70, grade C/E…)'),
+  r('instructor', '受講生のコメントをつかみやすく・返信・講師間で共有', 'See learner comments, reply, share among instructors', '/learner/L001', 'F102', 'RDS のメッセージ・メモテーブル＋LMS内通知。即時性が要るなら WebSocket', 'RDS messages/notes + in-app notices; WebSocket only if real-time is needed', 'decide', 'やりとりを他の講師にどこまで見せるか', 'How far other instructors may see threads'),
+  r('instructor', 'カリキュラムへの修正フィードバック', 'Feedback on curriculum', '/questions', 'F015 F026', '質問に教材の版・秒数を記録し、教材開発へ回送', 'Questions keep version and second; forwarded to developers'),
+  r('instructor', '開発中の教材にコメント（レビュー）', 'Comment on draft content', '/draft-review', 'F103', '段落IDつきコメントテーブル', 'Comments keyed by paragraph ID'),
+  r('instructor', '全体と個人の成績・進捗を細かく', 'Detailed scores and progress, group and individual', '/grades', 'F101', 'SQL 集計。担当範囲は権限判定で絞る', 'SQL aggregates, scoped by the permission check'),
+  r('developer', 'レビュー依頼の進捗', 'Review request progress', '/board', 'F104', '教材の版の状態遷移（下書き→レビュー→承認→公開）', 'Version state machine (draft → review → approved → published)'),
+  r('developer', '成績・進捗を同じ粒度で（匿名）', 'Same scores/progress view (anonymous)', '/grades', 'F101', '同じ API を匿名化して返す', 'Same API, anonymised'),
+  r('developer', 'できたものをそのまま LMS に', 'Publish finished content straight to the LMS', '/board', 'F104', '公開は Lambda のトランザクション＋S3 に版で保存＋CloudFront の無効化', 'Lambda transaction + versioned S3 + CloudFront invalidation', 'decide', '公開の最終承認者（教材開発のみ／講師も）', 'Who gives final approval to publish'),
+  r('executive', '費用の予算・実績・読み（着地）', 'Cost budget, actual and landing', '/finance', 'F105', '予算・費用は経理CSVを取込（S3→Lambda→RDS）。着地は実績ペースから算出', 'Budget and spend imported from finance CSV (S3 → Lambda → RDS); landing from pace', 'decide', '「読み」を自動計算だけにするか、人が書き換えるか', 'Landing: computed only, or editable by people'),
+  r('executive', '修了・成績・充足・視聴・満足・改善の予実と着地', 'Plan/actual/landing for completion, scores, coverage, viewing, satisfaction, improvement', '/finance', 'F105 F094', '受講記録から SQL で集計。重い集計は夜間に EventBridge で作成', 'SQL from learning records; heavy ones built nightly by EventBridge'),
+  r('executive', '投資効果＝配属単価（引き出して見せる程度）', 'ROI = placement unit price (on demand)', '/finance', 'F105', '人事・営業データの CSV 取込。部長だけが見られる', 'HR/sales CSV import; dept heads only', 'decide', '配属単価データの出どころと更新頻度', 'Source and refresh of placement price data'),
+  r('executive', '年次・四半期・月次・週次／部署別・研修別、年度は1月始まり', 'Year/quarter/month/week; by dept/training; FY starts January', '/finance', 'F105', '期間の区切りと年度開始月は設定値', 'Period buckets and FY start are settings'),
+  r('sales', '担当の一覧・サマリ・比較（遅れている／良い）', 'Account list, summary, compare (behind / promising)', '/accounts', 'F106', 'SQL 集計＋印の判定ルール（設定値）', 'SQL aggregates + flag rules (settings)'),
+  r('sales', '提案資料を厚く', 'Richer proposals', '/proposal/L001', 'F107', '推薦文は Bedrock、印刷はブラウザ印刷（必要ならPDF生成）', 'Recommendation via Bedrock; browser print (PDF later if needed)', 'decide', '提案資料の既定の掲載項目', 'Default items in a proposal'),
+  r('admin', '研修実施の管理・作成・修正', 'Manage, create and edit training runs', '/cohorts', 'F031 F108', '研修マスタ・実施回テーブル。講師の重複は SQL で検出、変更通知は SQS', 'Master and run tables; clashes via SQL, change notices via SQS', 'decide', '申込（応募）と実施回の定員・待機の連動、マスタ変更の受講生画面への反映', 'Link applications to runs (seats, waitlist); reflect master edits to learner pages'),
+  r('admin', 'グループ・ロールは階層でなくタグで', 'Groups and roles as tags, not a hierarchy', '/users', 'F003 F059 F091', 'ユーザー×タグの多対多テーブル。権限は役割タグ×操作×範囲の表', 'User–tag many-to-many; permissions = role tag × action × scope', 'decide', '所属・開講回タグを手で外せるようにするか', 'Whether HR/cohort tags may be removed by hand'),
+  r('admin', '運用担当は置かず、講師・管理に寄せる', 'No separate operations role', '/roles', 'F059', '役割タグの組み合わせで表現', 'Expressed with role tag combinations'),
+];
+
+const FEAS: { area: L; aws: string; level: 'ok' | 'mid' | 'care'; note: L }[] = [
+  { area: { ja: '受講・教材・版管理・動画', en: 'Learning, content, versions, video' }, aws: 'S3 / CloudFront (signed URL) / RDS; MediaConvert (HLS) when needed', level: 'ok', note: { ja: '動画を自動変換（HLS）する場合は変換費と配信量で費用が増える', en: 'HLS conversion adds transcoding and delivery cost' } },
+  { area: { ja: 'テスト・提出・AI下見', en: 'Tests, submissions, AI pre-check' }, aws: 'Lambda / SQS / Bedrock / GuardDuty', level: 'ok', note: { ja: '一斉受験・締切前提出は負荷試験で確認（受入条件 P06）', en: 'Peak tests and deadline uploads verified by load test (P06)' } },
+  { area: { ja: 'ホーム・予実・着地予想・アラート', en: 'Homes, plan vs actual, landing, alerts' }, aws: 'RDS (SQL views) / EventBridge (nightly)', level: 'ok', note: { ja: '計画（標準日数）の定義を確定すれば計算は単純', en: 'Simple once "plan" (standard days) is fixed' } },
+  { area: { ja: 'キャリアパス〜科目の階層', en: 'Career path → subject hierarchy' }, aws: 'RDS (masters)', level: 'ok', note: { ja: '誰がパスを保守するかの運用決め', en: 'Decide who maintains paths' } },
+  { area: { ja: 'コメント・スレッド・共有メモ', en: 'Comments, threads, shared notes' }, aws: 'RDS + in-app notices; API GW WebSocket if real-time', level: 'ok', note: { ja: '即時表示が必須でなければ WebSocket は不要', en: 'No WebSocket unless instant display is required' } },
+  { area: { ja: '教材レビュー・ボード・直接公開', en: 'Content review, board, direct publish' }, aws: 'RDS (state machine) / S3 versioning / CloudFront invalidation', level: 'ok', note: { ja: '公開済みの版は書き換えない原則のまま実現できる', en: 'Fits the immutable-version rule' } },
+  { area: { ja: '部長の予実・投資効果', en: 'Dept head plan vs actual, ROI' }, aws: 'RDS + CSV import (S3 → Lambda); QuickSight optional', level: 'mid', note: { ja: '予算・費用・配属単価のデータ連携（出どころ・頻度）が前提', en: 'Depends on budget, spend and placement data feeds' } },
+  { area: { ja: '営業の一覧・比較・提案資料', en: 'Sales list, compare, proposals' }, aws: 'RDS / Bedrock / browser print (Lambda PDF optional)', level: 'mid', note: { ja: '社外に出す資料は個人情報のマスキングと承認が必要', en: 'Client-facing output needs masking and approval' } },
+  { area: { ja: 'タグ・役割・権限', en: 'Tags, roles, permissions' }, aws: 'RDS (many-to-many) / Lambda authorizer', level: 'ok', note: { ja: '自動付与ルールは日次バッチ（EventBridge）で十分', en: 'Auto-tag rules run fine as a daily batch' } },
+  { area: { ja: '研修実施・研修マスタ', en: 'Training runs and masters' }, aws: 'RDS / SQS (notices)', level: 'ok', note: { ja: '申込・待機との連動は追加開発', en: 'Linking applications and waitlists is extra work' } },
+  { area: { ja: 'ライブ・在席', en: 'Live sessions, presence' }, aws: 'Teams link (recommended) / API GW WebSocket / Chime SDK', level: 'mid', note: { ja: '自前の映像配信は高コスト。Teams 連携を推奨', en: 'Own video streaming is costly; Teams integration recommended' } },
+  { area: { ja: '仮想ラボ（実機演習）', en: 'Virtual labs' }, aws: 'Separate AWS account / time-boxed resources / Budgets', level: 'care', note: { ja: '費用上限と自動片付けが必須。P3 で個別に判断', en: 'Needs hard cost caps and auto clean-up; decide in P3' } },
+  { area: { ja: 'SCORM・LTI（外部教材）', en: 'SCORM, LTI (external content)' }, aws: 'Lambda / S3', level: 'mid', note: { ja: '対応する規格と外部教材の範囲次第', en: 'Depends on standards and content in scope' } },
+];
+
+const KNOBS: { what: L; how: L; who: L }[] = [
+  { what: { ja: '機能の ON/OFF・段階導入', en: 'Turn features on/off, phase in' }, how: { ja: '機能フラグ（AWS AppConfig）。役割・組織・開講回ごとに切り替え。外した機能のデータは残す', en: 'Feature flags (AWS AppConfig) per role, org or cohort; data is kept when a feature is off' }, who: { ja: '管理者（設定画面）', en: 'Admin (settings)' } },
+  { what: { ja: 'しきい値・基準', en: 'Thresholds and rules' }, how: { ja: 'アラート日数・低得点・目標点・遅れ判定・S〜E 基準・営業の印・年度開始月などを設定テーブルに。画面から変更、操作履歴に残る', en: 'Alert days, low score, target, delay rule, S–E bands, sales flags, FY start in a settings table; changed on screen and audited' }, who: { ja: '管理者・部長', en: 'Admin, dept head' } },
+  { what: { ja: '役割・権限', en: 'Roles and permissions' }, how: { ja: '役割タグ × 操作 × 範囲 の表（データ）。役割の追加はデータ追加だけ', en: 'Role tag × action × scope table; adding a role is data only' }, who: { ja: '管理者（2人目の確認つき）', en: 'Admin (with second approval)' } },
+  { what: { ja: '組織・グループ', en: 'Organisation and groups' }, how: { ja: 'タグと自動付与ルール。階層がないので組織変更の影響が小さい', en: 'Tags and auto rules; no hierarchy, so reorganisations are cheap' }, who: { ja: '管理者', en: 'Admin' } },
+  { what: { ja: '研修・パス・科目', en: 'Trainings, paths, subjects' }, how: { ja: 'マスタの作成・修正。実施中の回は元の構成を保持', en: 'Edit masters; running runs keep their structure' }, who: { ja: '管理者', en: 'Admin' } },
+  { what: { ja: '画面・機能の追加', en: 'Add a screen or feature' }, how: { ja: '「画面＋API（Lambda）＋テーブル」を1セットで追加。DB は後方互換のマイグレーション、IaC で検証環境→本番', en: 'Add screen + API (Lambda) + table as one unit; backward-compatible migrations, IaC from staging to production' }, who: { ja: '開発', en: 'Developers' } },
+  { what: { ja: '外部連携の追加・差し替え', en: 'Add or swap integrations' }, how: { ja: '人事・経理・営業・Teams は連携アダプタ層で吸収。無くても本体は動く', en: 'HR, finance, sales and Teams behind an adapter layer; the core works without them' }, who: { ja: '開発', en: 'Developers' } },
+  { what: { ja: 'AI のモデル・プロンプト', en: 'AI model and prompts' }, how: { ja: 'Bedrock のモデルを設定で切替、プロンプトは版管理。AI が止まっても業務は続く', en: 'Switch Bedrock models by setting; prompts versioned; work continues if AI is down' }, who: { ja: '開発・管理者', en: 'Developers, admin' } },
+];
+
+export function Requirements() {
+  const { L, tt } = useT();
+  const enter = useEnter();
+  const [role, setRole] = useState<Role | 'all'>('all');
+  const list = REQS.filter(x => role === 'all' || x.role === role);
+  const decide = REQS.filter(x => x.state === 'decide');
+  const lv = { ok: tt('◎ 標準構成で可', '◎ Standard'), mid: tt('○ 条件つきで可', '○ With conditions'), care: tt('△ 個別判断', '△ Case by case') };
+  return (
+    <div className="stack doc">
+      <header className="page-head"><p className="eyebrow">{tt('説明資料', 'Reference')}</p><h1>{tt('要件と設計の対応', 'Requirements ↔ design')}</h1>
+        <p className="muted">{tt('これまでに出た要件を役割ごとに並べ、どの画面・機能で応えているか、AWS でどう実現するか、決めることが残っているかを一覧にしています。', 'Each requirement raised so far, by role: the screen and feature that answers it, how it runs on AWS, and what is still to decide.')}</p></header>
+
+      <section className="verdict">
+        <h2>{tt('結論', 'Bottom line')}</h2>
+        <ul className="plain">
+          <li>{tt(`いまデモにある機能（${FEATURES.length}件）は、すべて AWS の標準的なサービスの組み合わせで実現できます。特殊な製品や常時稼働のサーバーは不要です。`, `All ${FEATURES.length} features in the demo can be built from standard AWS services, without special products or always-on servers.`)}</li>
+          <li>{tt('新しく足した画面（ホーム群・予実・階層・ボード・タグ・研修実施など）は「データの登録と集計」が中心で、月額の AWS 費用はほとんど増えません。増えるのは動画の変換・配信量、AI の呼び出し量、リアルタイム通信、仮想ラボです。', 'The new screens (homes, plan vs actual, hierarchy, board, tags, runs…) are mostly records and aggregates, adding little to the monthly bill. Cost grows with video, AI calls, real-time and virtual labs.')}</li>
+          <li>{tt('機能の増減・しきい値の調整は、機能フラグと設定テーブルで「作り直さずに」行える設計にします（下の「増減・調整のしかた」）。', 'Adding/removing features and tuning thresholds is designed to work through feature flags and settings, without rebuilds (see below).')}</li>
+          <li>{tt(`残る判断は ${decide.length} 件で、どれも技術ではなく業務・運用のルールです。`, `${decide.length} decisions remain, all business rules rather than technology.`)}</li>
+        </ul>
+      </section>
+
+      <section>
+        <div className="row between wrap gap"><h2>{tt('要件の対応表', 'Requirement map')}</h2>
+          <div className="seg">
+            <button className={role === 'all' ? 'on' : ''} onClick={() => setRole('all')}>{tt('すべて', 'All')} {REQS.length}</button>
+            {(['learner', 'instructor', 'developer', 'executive', 'sales', 'admin'] as Role[]).map(k => <button key={k} className={role === k ? 'on' : ''} onClick={() => setRole(k)}>{L(ROLE_NAME[k])} {REQS.filter(x => x.role === k).length}</button>)}
+          </div></div>
+        <div className="scroll"><table className="req">
+          <thead><tr><th>{tt('役割', 'Role')}</th><th>{tt('要件', 'Requirement')}</th><th>{tt('画面・機能', 'Screen / feature')}</th><th>{tt('AWS での実現', 'On AWS')}</th><th>{tt('状態', 'Status')}</th></tr></thead>
+          <tbody>{list.map((x, i) => <tr key={i}>
+            <td className="small nowrap"><span className={`role-dot r-${x.role}`} />{L(ROLE_NAME[x.role])}</td>
+            <td>{L(x.need)}</td>
+            <td className="small"><button className="link" onClick={() => enter(ROLE_PERSONA[x.role], x.screen)}>{x.screen}</button><div className="fid">{x.fids}</div></td>
+            <td className="small">{L(x.aws)}</td>
+            <td className="small">{x.state === 'demo' ? <span className="ok-text">{tt('デモ済', 'In demo')}</span> : <><span className="warn-text">{tt('デモ済・要決定', 'In demo · to decide')}</span><div className="muted">{x.note && L(x.note)}</div></>}</td>
+          </tr>)}</tbody></table></div>
+      </section>
+
+      <section>
+        <h2>{tt('機能群ごとの AWS での実現性', 'AWS feasibility by area')}</h2>
+        <div className="scroll"><table>
+          <thead><tr><th>{tt('機能群', 'Area')}</th><th>{tt('主な AWS サービス', 'Main AWS services')}</th><th>{tt('判定', 'Verdict')}</th><th>{tt('注意点', 'Watch-outs')}</th></tr></thead>
+          <tbody>{FEAS.map((f, i) => <tr key={i}><td>{L(f.area)}</td><td className="small">{f.aws}</td><td className={`nowrap small feas-${f.level}`}>{lv[f.level]}</td><td className="small">{L(f.note)}</td></tr>)}</tbody></table></div>
+      </section>
+
+      <section>
+        <h2>{tt('増減・調整のしかた', 'How features and settings change')}</h2>
+        <p className="muted">{tt('「もっと足す」「やっぱり外す」「基準を変える」を前提に、変更の種類ごとに手段と担当を決めておきます。コードの変更が要るのは画面・連携の追加だけです。', 'Built for "add more", "take it out" and "change the rule": each kind of change has a mechanism and an owner. Only new screens and integrations need code.')}</p>
+        <table>
+          <thead><tr><th>{tt('変えたいもの', 'What changes')}</th><th>{tt('しくみ', 'Mechanism')}</th><th>{tt('誰が', 'Who')}</th></tr></thead>
+          <tbody>{KNOBS.map((k, i) => <tr key={i}><td>{L(k.what)}</td><td className="small">{L(k.how)}</td><td className="small nowrap">{L(k.who)}</td></tr>)}</tbody></table>
+        <p className="muted small">{tt('目安：設定・フラグの変更は即日、マスタ・権限の変更は管理者の操作のみ、画面1つの追加は小さなもので 0.5〜1 人月（設計・試験込み、仮置き）。', 'Rough guide: settings and flags same day; masters and permissions by admin only; one small new screen 0.5–1 person-month incl. design and test (placeholder).')}</p>
+      </section>
+
+      <section>
+        <h2>{tt('決めること', 'To decide')}</h2>
+        <ol className="plain decide-list">{decide.map((x, i) => <li key={i}><span className={`role-dot r-${x.role}`} /><b>{x.note && L(x.note)}</b> <span className="muted small">— {L(x.need)}</span></li>)}
+          <li><b>{tt('デモナビのガイドを登場人物ごとに分けるか', 'Split the demo guide per character')}</b> <span className="muted small">— {tt('PoC のみ', 'PoC only')}</span></li>
+          <li><b>{tt('保存期間・同時接続の想定・性能の閾値・費用の上限・運用責任者', 'Retention, concurrency, performance thresholds, budget cap, owner')}</b> <span className="muted small">— {tt('アーキテクチャの未決', 'Open architecture items')}</span></li>
+        </ol>
+      </section>
     </div>
   );
 }

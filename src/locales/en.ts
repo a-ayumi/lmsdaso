@@ -128,7 +128,7 @@ export const en: Dict = {
   'rm.P04.a': 'Retries & versions', 'rm.P04.b': 'Retries never duplicate submissions, approvals or notifications. Old passes, completions and question positions survive new versions.',
   'rm.P05.a': 'Restore', 'rm.P05.b': 'Restore DB and files from the weekly backup and reconcile. Verify RTO 5 h / RPO 7 days.',
   'rm.P06.a': 'Load & cost', 'rm.P06.b': 'Measure response time, failure rate and AWS cost under mass tests, deadline rushes, bulk exports and AI peaks.',
-  'rm.inDemo': 'What this demo shows', 'rm.d1': 'Role-based screens; data outside your scope stays hidden (switch to "Instructor (not F1)")',
+  'rm.inDemo': 'What this demo shows', 'rm.d1': 'Role-based screens; data outside your scope stays hidden (instructor Morooka cannot open learners outside L001–L025)',
   'rm.d2': 'No duplicate submissions; instructors can proceed when AI fails', 'rm.d3': 'Old completions and question positions survive a revision',
   'rm.d4': 'Japanese/English switch, mobile layout, add to home screen (PWA)',
   'tour.title': 'Demo guide', 'tour.short': 'Demo', 'tour.open': 'Open demo guide', 'tour.as': 'Acting as: {who}', 'tour.go': 'Go to this screen',
