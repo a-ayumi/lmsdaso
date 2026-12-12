@@ -5,8 +5,9 @@ import { fmtDate, userById } from './logic';
 import { DEMO_LATER, MAIN_LEARNER } from './seed';
 import type { L, Role, State } from './types';
 import { Icon, type IconName } from './components/icons';
-import { AssignmentPage, Course, ExtraPage, History, Learn, TestPage } from './pages/learner';
-import { Growth, Home, PathPage } from './pages/hub-learner';
+import { AssignmentPage, ExtraPage, History, Learn, TestPage } from './pages/learner';
+import { Growth, Home } from './pages/hub-learner';
+import { CareerPath, LearningPath, SubjectPage, TrainingPage } from './pages/hub-curri';
 import { Board, DraftReview, Grades, LearnerDetail, TeachHome } from './pages/hub-staff';
 import { Finance } from './pages/hub-exec';
 import { Accounts, Proposal } from './pages/hub-sales';
@@ -42,7 +43,7 @@ const sec = (ja: string, en: string, icon: IconName, pages: Page[]): Section => 
 const NAV: Record<Role, Section[]> = {
   learner: [
     sec('ホーム', 'Home', 'home', [pg('/home', 'ホーム', 'Home'), pg('/mypage', 'マイページ', 'My page'), pg('/notifications', '通知', 'Notifications')]),
-    sec('カリキュラム・計画', 'Curriculum & plan', 'book', [pg('/course', 'カリキュラム', 'Curriculum', /^\/(learn|extra|test|assignment)/), pg('/path', 'ラーニングパス', 'Learning path'), pg('/plan', '学習計画（AI）', 'Study plan (AI)'), pg('/calendar', 'スケジュール', 'Schedule'), pg('/review', '復習', 'Review'), pg('/live', 'ライブ', 'Live')]),
+    sec('カリキュラム・計画', 'Curriculum & plan', 'book', [pg('/path', 'キャリア・ラーニングパス', 'Career & learning path', /^\/lpath/), pg('/course', '研修・科目', 'Training & subjects', /^\/(training|subject|learn|extra|test|assignment)/), pg('/plan', '学習計画（AI）', 'Study plan (AI)'), pg('/calendar', 'スケジュール', 'Schedule'), pg('/review', '復習', 'Review'), pg('/live', 'ライブ', 'Live')]),
     sec('成績・成長', 'Scores & growth', 'award', [pg('/growth', '成績・進捗の予実', 'Plan vs actual'), pg('/history', '学習履歴', 'History'), pg('/career', 'キャリア・スキル', 'Career & skills'), pg('/qualifications', '資格', 'Certifications'), pg('/portfolio', 'ポートフォリオ', 'Portfolio'), pg('/quest', 'クエスト', 'Quests')]),
     sec('AIで練習', 'Practice with AI', 'cpu', [pg('/tutor', 'AIチューター', 'AI tutor'), pg('/roleplay', 'ロールプレイ', 'Role-play'), pg('/lab', '演習ラボ', 'Labs')]),
     sec('研修・仲間', 'Trainings & peers', 'users', [pg('/trainings', '研修を探す', 'Find trainings'), pg('/community', 'コミュニティ', 'Community')]),
@@ -50,12 +51,12 @@ const NAV: Record<Role, Section[]> = {
   instructor: [
     sec('ホーム', 'Home', 'home', [pg('/teach', 'ホーム', 'Home'), pg('/reviews', '承認待ち', 'Reviews'), pg('/questions', '質問・声', 'Questions')]),
     sec('受講生', 'Learners', 'users', [pg('/grades', '成績・進捗', 'Scores & progress', /^\/learner\//), pg('/progress', '進捗マトリクス', 'Matrix'), pg('/ops', '遅れ・追加学習', 'Delays & extra'), pg('/extras', '追加学習の状況', 'Extra learning'), pg('/attendance', '出欠・振替', 'Attendance'), pg('/exceptions', '受験の例外', 'Test exceptions')]),
-    sec('教材', 'Content', 'book', [pg('/draft-review', '開発中のレビュー', 'Draft review'), pg('/course', '教材を見る', 'Content', /^\/learn/), pg('/surveys', 'アンケート', 'Surveys')]),
+    sec('教材', 'Content', 'book', [pg('/draft-review', '開発中のレビュー', 'Draft review'), pg('/course', '研修・科目', 'Training & subjects', /^\/(training|subject|learn)/), pg('/surveys', 'アンケート', 'Surveys')]),
     sec('授業', 'Classes', 'video', [pg('/live', 'ライブ', 'Live'), pg('/calendar', 'カレンダー', 'Calendar')]),
   ],
   developer: [
     sec('制作・レビュー', 'Production', 'edit', [pg('/board', '進捗ボード', 'Board'), pg('/editor/MAT-000123', '教材編集', 'Editor'), pg('/authoring', '教材の管理', 'Content mgmt'), pg('/bank', '問題バンク', 'Question bank')]),
-    sec('改善', 'Improve', 'send', [pg('/requests', '修正依頼', 'Requests'), pg('/grades', '成績・進捗（匿名）', 'Scores (anonymous)'), pg('/content-analytics', '品質分析', 'Quality'), pg('/course', 'プレビュー', 'Preview', /^\/learn/)]),
+    sec('改善', 'Improve', 'send', [pg('/requests', '修正依頼', 'Requests'), pg('/grades', '成績・進捗（匿名）', 'Scores (anonymous)'), pg('/content-analytics', '品質分析', 'Quality'), pg('/course', 'プレビュー', 'Preview', /^\/(training|subject|learn)/)]),
   ],
   admin: [
     sec('ユーザー・権限', 'Users & roles', 'users', [pg('/users', 'ユーザー・グループ', 'Users & groups'), pg('/roles', '役割と権限', 'Roles')]),
@@ -75,9 +76,9 @@ const HOME: Record<Role, string> = { learner: '/home', instructor: '/teach', dev
 
 const COMMON = 'welcome|catalog|architecture|cost|roadmap|help|search|settings|login|notifications';
 const ALLOWED: Record<Role, RegExp> = {
-  learner: /^\/(home|mypage|course|learn|test|assignment|extra|history|plan|path|growth|review|career|qualifications|trainings|calendar|live|tutor|roleplay|lab|quest|community|portfolio)/,
-  instructor: /^\/(teach|reviews|questions|grades|learner\/|progress|ops|extras|attendance|exceptions|draft-review|course|learn|surveys|calendar|live)/,
-  developer: /^\/(board|requests|editor|grades|course|learn|authoring|bank|content-analytics)/,
+  learner: /^\/(home|mypage|course|training|subject|lpath|learn|test|assignment|extra|history|plan|path|growth|review|career|qualifications|trainings|calendar|live|tutor|roleplay|lab|quest|community|portfolio)/,
+  instructor: /^\/(teach|reviews|questions|grades|learner\/|progress|ops|extras|attendance|exceptions|draft-review|course|training|subject|learn|surveys|calendar|live)/,
+  developer: /^\/(board|requests|editor|grades|course|training|subject|learn|authoring|bank|content-analytics)/,
   admin: /^\/(users|roles|applications|cohorts|articles|reports|security|backup|notify-admin|integrations|audit|calendar)/,
   sales: /^\/(accounts|proposal|sales)/,
   executive: /^\/(finance|kpi|reports)/,
@@ -194,9 +195,10 @@ export default function App() {
     const r: Record<string, () => ReactNode> = {
       welcome: () => <Welcome onStartTour={() => { startTour(); location.hash = '#/finance'; actions.switchUser('E01'); }} />,
       architecture: () => <Architecture />, cost: () => <Cost />, catalog: () => <Catalog />,
-      home: () => <Home />, path: () => <PathPage />, growth: () => <Growth />,
+      home: () => <Home />, path: () => <CareerPath />, lpath: () => <LearningPath stageId={parts[1]} />,
+      training: () => <TrainingPage id={parts[1]} />, subject: () => <SubjectPage trainingId={parts[1]} no={Number(parts[2]) || 1} />, growth: () => <Growth />,
       teach: () => <TeachHome />, grades: () => <Grades />, learner: () => <LearnerDetail id={parts[1]} />, board: () => <Board />, 'draft-review': () => <DraftReview />,
-      finance: () => <Finance />, accounts: () => <Accounts />, proposal: () => <Proposal id={parts[1]} />, course: () => <Course />, learn: () => <Learn materialId={parts[1]} chapterId={parts[2]} />,
+      finance: () => <Finance />, accounts: () => <Accounts />, proposal: () => <Proposal id={parts[1]} />, course: () => <TrainingPage id="F1" />, learn: () => <Learn materialId={parts[1]} chapterId={parts[2]} />,
       test: () => <TestPage testId={parts[1]} />, assignment: () => <AssignmentPage assignmentId={parts[1]} />,
       extra: () => <ExtraPage id={parts[1]} />, history: () => <History />, notifications: () => <Notifications />,
       reviews: () => <Reviews />, questions: () => <Questions />, progress: () => <InstructorProgress />,

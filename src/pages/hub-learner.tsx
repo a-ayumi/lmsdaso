@@ -1,7 +1,8 @@
 import { useKV, useStore } from '../store';
 import { useT } from '../i18n';
 import { addDays, bucketOf, cohortOf, fmtDate, userById } from '../logic';
-import { actualBy, bestScore, defaultPlan, lastGrade, paceOf, PATHS, percentile, plannedBy, standing, type LearnerPlan, type Pace } from '../analytics';
+import { actualBy, bestScore, defaultPlan, lastGrade, paceOf, PATHS, percentile, plannedBy, standing, trainingState, type LearnerPlan, type Pace } from '../analytics';
+import { Crumbs, currentSubject, subjectItems } from './hub-curri';
 import { Badge, Bar, Card, Empty, GradeBadge, PageHead, Stat } from '../components/ui';
 import { PlanActualChart } from '../components/charts';
 import { Thread } from '../components/thread';
@@ -109,30 +110,31 @@ function Cheer({ pace, uid }: { pace: Pace; uid: string }) {
   return <p className="cheer warn"><Icon name="chart" size={16} />{tt(`計画まであと ${-pace.diff} 項目。今やることの一番上から1つずつ。今週 ${next2} 項目進めれば差は ${-pace.diff - next2} に縮まります。困ったら講師に相談を。`, `${-pace.diff} items to catch up. Take "Do now" from the top; ${next2} this week brings the gap to ${-pace.diff - next2}. Ask your instructor if stuck.`)}</p>;
 }
 
-/** Where the learner is on their learning path (training or career path). */
+/** Where the learner is: career path › learning path › training › subject, all linked. */
 export function PathStrip({ plan, pace }: { plan: LearnerPlan; pace: Pace }) {
   const { state: s } = useStore();
   const { L, tt } = useT();
+  const uid = s.sessionUserId;
   const path = PATHS.find(p => p.id === plan.pathId) ?? PATHS[0];
   const f1 = CATALOG[0];
+  const curSub = currentSubject(s, uid);
+  const pct = Math.round((pace.done / pace.total) * 100);
   const steps = plan.basis === 'career'
-    ? path.steps.map((id, k) => { const tr = CATALOG.find(x => x.id === id)!; return { key: id, name: L(tr.name), sub: k === 0 ? `${Math.round((pace.done / pace.total) * 100)}%` : tt(`${tr.days}日`, `${tr.days} d`), state: k === 0 ? (pace.done >= pace.total ? 'done' : 'now') : 'later' }; })
+    ? path.stages.map((st, k) => ({ key: st.id, href: `#/lpath/${st.id}`, name: L(st.name), sub: st.trainings.map(id => { const tr = CATALOG.find(c => c.id === id)!; const k2 = trainingState(s, uid, id, path); return `${L(tr.name).replace(/（.*）/, '')}${k2 === 'done' ? ' ✓' : k2 === 'now' ? ` ${pct}%` : ''}`; }).join(' ・ '), state: k === 0 ? 'now' : 'later' }))
     : f1.subjects.map((sub, k) => {
-      const its = s.items.filter(i => L(s.materials.find(m => m.id === i.materialId)?.subject) === L(sub.name));
-      const done = its.filter(i => s.progress[s.sessionUserId]?.[i.id]?.status === 'done').length;
-      const st = its.length && done === its.length ? 'done' : done > 0 || (k === 0) ? 'now' : 'later';
-      return { key: String(k), name: L(sub.name), sub: its.length ? `${done}/${its.length}` : '—', state: st };
+      const its = subjectItems(s, sub.name.ja);
+      const done = its.filter(i => s.progress[uid]?.[i.id]?.status === 'done').length;
+      return { key: String(k), href: `#/subject/F1/${k + 1}`, name: L(sub.name), sub: its.length ? `${done}/${its.length}` : '—', state: its.length && done === its.length ? 'done' : k + 1 === curSub ? 'now' : 'later' };
     });
   return (
-    <section className="path-strip" aria-label={tt('ラーニングパス', 'Learning path')}>
+    <section className="path-strip" aria-label={tt('キャリアパスと現在地', 'Career path and where you are')}>
       <div className="ps-head">
-        <span className="eyebrow">{plan.basis === 'career' ? tt('キャリアパス', 'Career path') : tt('研修の計画', 'Training plan')}</span>
-        <b>{plan.basis === 'career' ? L(path.name) : L(f1.name)}</b>
+        <Crumbs trainingId="F1" subjectNo={curSub <= f1.subjects.length ? curSub : undefined} />
         <a className="small" href="#/path">{tt('計画を変える', 'Change plan')}</a>
       </div>
       <ol className="ps-steps">
-        {steps.map(x => <li key={x.key} className={x.state}><span className="ps-name">{x.name}</span><span className="ps-sub">{x.sub}</span></li>)}
-        {plan.basis === 'career' && <li className="goal"><span className="ps-name"><Icon name="briefcase" size={14} /> {L(path.goal)}</span><span className="ps-sub">{tt('目標', 'Goal')}</span></li>}
+        {steps.map(x => <li key={x.key} className={x.state}><a href={x.href}><span className="ps-name">{x.name}</span><span className="ps-sub">{x.sub}</span></a></li>)}
+        {plan.basis === 'career' && <li className="goal"><a href="#/path"><span className="ps-name"><Icon name="briefcase" size={14} /> {L(path.goal)}</span><span className="ps-sub">{tt('目標', 'Goal')}</span></a></li>}
       </ol>
     </section>
   );
@@ -215,46 +217,6 @@ export function ScoreSummary({ uid, target }: { uid: string; target: number }) {
         <GradeBadge grade={g.grade} />
       </div>
       <p className="muted small">{tries.length ? tt(`テストは ${tries.length} 回受験。最高点を採用します。`, `${tries.length} attempt(s); the best score counts.`) : tt('テストはまだ受けていません。', 'No test attempts yet.')}</p>
-    </div>
-  );
-}
-
-// ================================================================ path / plan basis
-
-export function PathPage() {
-  const { state: s } = useStore();
-  const { L, tt } = useT();
-  const uid = s.sessionUserId;
-  const [plan, setPlan] = usePlan(uid);
-  const pace = paceOf(s, uid);
-  return (
-    <div className="stack">
-      <PageHead title={tt('ラーニングパス・計画', 'Learning path & plan')} route="/path" lead={tt('予実の「計画」を、今の研修の標準スケジュールにするか、キャリアパス（研修のつながり）にするかを選びます。', 'Choose whether your plan follows the current training\'s schedule or a career path that chains trainings.')} />
-      <Card title={tt('計画の基準', 'Plan basis')}>
-        <div className="seg" role="radiogroup">
-          <button className={plan.basis === 'training' ? 'on' : ''} onClick={() => setPlan({ ...plan, basis: 'training' })}>{tt('研修（F1 の標準スケジュール）', 'Training (F1 standard schedule)')}</button>
-          <button className={plan.basis === 'career' ? 'on' : ''} onClick={() => setPlan({ ...plan, basis: 'career' })}>{tt('キャリアパス', 'Career path')}</button>
-        </div>
-        {plan.basis === 'career' && <div className="path-cards">
-          {PATHS.map(p => (
-            <button key={p.id} className={`path-card ${plan.pathId === p.id ? 'on' : ''}`} onClick={() => setPlan({ ...plan, pathId: p.id })}>
-              <b>{L(p.name)}</b>
-              <span className="small">{p.steps.map(id => L(CATALOG.find(x => x.id === id)!.name)).join(' → ')}</span>
-              <span className="muted small">{tt('ゴール：', 'Goal: ')}{L(p.goal)}</span>
-            </button>
-          ))}
-        </div>}
-        <label className="field inline">{tt('テストの目標点', 'Target test score')}
-          <input type="number" min={70} max={100} step={5} value={plan.target} onChange={e => setPlan({ ...plan, target: Math.max(70, Math.min(100, Number(e.target.value) || 70)) })} />
-        </label>
-      </Card>
-      <PathStrip plan={plan} pace={pace} />
-      {plan.basis === 'career' && <Card title={tt('パスの見通し', 'Outlook')}>
-        <table><thead><tr><th>{tt('研修', 'Training')}</th><th>{tt('期間', 'Length')}</th><th>{tt('状況', 'Status')}</th></tr></thead>
-          <tbody>{(PATHS.find(p => p.id === plan.pathId) ?? PATHS[0]).steps.map((id, k) => { const tr = CATALOG.find(x => x.id === id)!; return (
-            <tr key={id}><td>{L(tr.name)}</td><td>{tt(`${tr.days}日`, `${tr.days} days`)}</td><td>{k === 0 ? <Badge tone="blue">{tt(`受講中 ${Math.round(pace.done / pace.total * 100)}%`, `In progress ${Math.round(pace.done / pace.total * 100)}%`)}</Badge> : <Badge>{tt('修了後に応募', 'Apply after completion')}</Badge>}</td></tr>
-          ); })}</tbody></table>
-      </Card>}
     </div>
   );
 }

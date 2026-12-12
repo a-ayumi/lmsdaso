@@ -1,116 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { useT } from '../i18n';
-import { addDays, bestAttempt, bucketOf, cohortOf, completedCount, fmtDate, fmtDateTime, fmtTime, latest, userById } from '../logic';
-import { Badge, BucketBadge, Card, Empty, GradeBadge, HtmlEmbed, Modal, PageHead, Stat, VideoPlayer } from '../components/ui';
-import { CATALOG, STATUS_LABEL } from '../content/curriculum';
+import { addDays, bestAttempt, bucketOf, cohortOf, fmtDate, fmtDateTime, fmtTime, latest, userById } from '../logic';
+import { Badge, BucketBadge, Card, Empty, GradeBadge, HtmlEmbed, Modal, Stat, VideoPlayer } from '../components/ui';
+import { CATALOG } from '../content/curriculum';
 import { DemoNote } from '../components/demo';
 import { Icon } from '../components/icons';
 import { DRILL } from '../seed';
 import { BookmarkButton } from './ext-learner';
+import { Crumbs } from './hub-curri';
 import type { ContentElement, FeedbackKind, Item } from '../types';
 
 export function itemLink(i: Item) {
   if (i.kind === 'test') return `#/test/${i.refId}`;
   if (i.kind === 'assignment') return `#/assignment/${i.refId}`;
   return `#/learn/${i.materialId}/${i.chapterId}`;
-}
-
-export function Course() {
-  const { state: s } = useStore();
-  const { t, L, tt, lang } = useT();
-  const uid = s.sessionUserId;
-  const c = cohortOf(s, uid);
-  const isLearner = userById(s, uid)?.role === 'learner';
-  // subjects in curriculum order (order of first learning item)
-  const order: string[] = [];
-  s.items.forEach(i => { if (i.materialId && !order.includes(i.materialId)) order.push(i.materialId); });
-  const mats = order.map(id => s.materials.find(m => m.id === id)!).filter(Boolean);
-  const subjects: { name: string; mats: typeof mats }[] = [];
-  mats.forEach(m => { const k = L(m.subject); const g = subjects.find(x => x.name === k); if (g) g.mats.push(m); else subjects.push({ name: k, mats: [m] }); });
-  const done = completedCount(s, uid);
-  const f1 = CATALOG[0];
-  const kindIcon = { chapter: 'book', test: 'test', assignment: 'file', extra: 'plus' } as const;
-  return (
-    <div className="stack">
-      <PageHead title={t('course.title')} route="/course" lead={t('course.lead')} />
-      <section className="training-head">
-        <div>
-          <p className="eyebrow">{tt('研修', 'Training')}</p>
-          <h2>{L(f1.name)}</h2>
-          <p className="muted small">{L(f1.target)} ／ {L(f1.format)} ／ {tt(`${f1.days}日間`, `${f1.days} days`)}</p>
-        </div>
-        <dl className="facts compact">
-          <div><dt>{tt('開講回', 'Cohort')}</dt><dd>{c ? L(c.name).replace(/^F1 /, '') : '—'}</dd></div>
-          <div><dt>{tt('科目', 'Subjects')}</dt><dd>{subjects.length}</dd></div>
-          <div><dt>{tt('学習項目', 'Items')}</dt><dd>{s.items.length}</dd></div>
-          {isLearner && <div><dt>{tt('完了', 'Done')}</dt><dd>{done} / {s.items.length}</dd></div>}
-        </dl>
-      </section>
-      <ol className="curri">
-        {subjects.map((g, gi) => (
-          <li key={g.name} className="subj">
-            <div className="subj-head"><span className="num-tag">{tt('科目', 'Subject')} {gi + 1}</span><h3>{g.name}</h3></div>
-            {g.mats.map(m => (
-              <div key={m.id} className="mat">
-                <div className="mat-head"><Icon name="layers" size={14} /><b>{L(m.title)}</b><span className="fid">{m.id} v{latest(m).version}</span></div>
-                <ol className="chaps">
-                  {latest(m).chapters.map((ch, ci) => {
-                    const its = s.items.filter(i => i.materialId === m.id && i.chapterId === ch.id && i.kind !== 'chapter');
-                    const own = s.items.find(i => i.materialId === m.id && i.chapterId === ch.id && i.kind === 'chapter');
-                    const ob = own && bucketOf(s, uid, own);
-                    return (
-                      <li key={ch.id}>
-                        <div className="chap">
-                          <span className="ch-no">{ci + 1}</span>
-                          <a href={`#/learn/${m.id}/${ch.id}`}>{L(ch.title)}</a>
-                          <span className="muted small types">{ch.elements.map(e => t(`el.${e.type}`)).join(' · ')}</span>
-                          {own && <span className="muted small nowrap due">{tt('標準', 'Due')} {c ? fmtDate(addDays(c.start, own.standardDay - 1), lang) : tt(`${own.standardDay}日目`, `day ${own.standardDay}`)}</span>}
-                          {own && ob && isLearner && <BucketBadge bucket={ob.bucket} days={ob.overdueDays} />}
-                        </div>
-                        {its.length > 0 && (
-                          <ul className="its">
-                            {its.map(i => {
-                              const b = bucketOf(s, uid, i);
-                              return (
-                                <li key={i.id}>
-                                  <Icon name={kindIcon[i.kind]} size={13} />
-                                  <a href={itemLink(i)}>{L(i.title)}</a>
-                                  <span className="muted small nowrap">{tt('標準', 'Due')} {c ? fmtDate(addDays(c.start, i.standardDay - 1), lang) : tt(`${i.standardDay}日目`, `day ${i.standardDay}`)}</span>
-                                  {isLearner && <BucketBadge bucket={b.bucket} days={b.overdueDays} />}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            ))}
-          </li>
-        ))}
-      </ol>
-
-      <section>
-        <h2>{tt('全社の研修カリキュラム', 'Company training curriculum')}</h2>
-        <DemoNote>{tt('F1 以外の研修は、科目構成のみを表示しています。', 'Trainings other than F1 show their subject structure only.')}</DemoNote>
-        <table className="catalog-table">
-          <thead><tr><th>{tt('研修', 'Training')}</th><th>{tt('対象', 'For')}</th><th>{tt('形式・期間', 'Format · length')}</th><th>{tt('科目', 'Subjects')}</th><th className="num">{tt('時間', 'Hours')}</th><th>{tt('状態', 'Status')}</th></tr></thead>
-          <tbody>{CATALOG.map(tr => (
-            <tr key={tr.id}>
-              <td><b>{L(tr.name)}</b></td><td className="small">{L(tr.target)}</td><td className="small nowrap">{L(tr.format)}<br />{tt(`${tr.days}日間`, `${tr.days} days`)}</td>
-              <td className="small">{tr.subjects.map(x => L(x.name)).join(' / ')}</td>
-              <td className="num">{tr.subjects.reduce((a, x) => a + x.hours, 0)}</td>
-              <td><Badge tone={tr.status === 'running' ? 'green' : tr.status === 'open' ? 'blue' : 'gray'}>{L(STATUS_LABEL[tr.status])}</Badge></td>
-            </tr>
-          ))}</tbody>
-        </table>
-        {isLearner && <a href="#/trainings" className="small">{tt('募集中の研修に応募する', 'Apply for open trainings')} →</a>}
-      </section>
-    </div>
-  );
 }
 
 export function Learn({ materialId, chapterId }: { materialId: string; chapterId: string }) {
@@ -138,7 +42,7 @@ export function Learn({ materialId, chapterId }: { materialId: string; chapterId
   return (
     <div className="learn">
       <div className="stack">
-        <nav className="crumbs"><a href="#/course">{t('nav.course')}</a> › {L(m.subject)} › {L(m.title)}</nav>
+        <Crumbs trainingId="F1" subjectNo={CATALOG[0].subjects.findIndex(x => x.name.ja === m.subject.ja) + 1 || undefined} />
         <div className="row between gap wrap"><h1>{L(ch.title)}</h1>{isLearner && <BookmarkButton materialId={m.id} chapterId={ch.id} />}</div>
         <p className="muted small">{m.id} / v{v.version} / {t('learn.published')} {fmtDate(v.publishedAt, lang)}</p>
         {v.version > 1 && <div className="callout info">{t('learn.revised', { v: v.version, note: L(v.note) })}{p?.status === 'done' && p.version && p.version < v.version && <> {t('learn.keptDone', { v: p.version })}</>}</div>}

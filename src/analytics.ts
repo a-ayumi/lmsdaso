@@ -79,13 +79,30 @@ export function alertsFor(s: State, uids: string[]): LearnerAlert[] {
   return out;
 }
 
-/** Learning paths: the plan basis can be a single training or a career path. */
-export interface PathDef { id: string; name: { ja: string; en: string }; steps: string[]; goal: { ja: string; en: string } }
+/**
+ * Career path → learning path (one per stage) → training → subject.
+ * A career path has stages; each stage's learning path is the set of trainings for it.
+ */
+export interface StageDef { id: string; name: { ja: string; en: string }; role: { ja: string; en: string }; trainings: string[] }
+export interface PathDef { id: string; name: { ja: string; en: string }; goal: { ja: string; en: string }; stages: StageDef[] }
+const st = (id: string, ja: string, en: string, rja: string, ren: string, trainings: string[]): StageDef => ({ id, name: { ja, en }, role: { ja: rja, en: ren }, trainings });
 export const PATHS: PathDef[] = [
-  { id: 'infra', name: { ja: 'インフラエンジニア', en: 'Infrastructure engineer' }, steps: ['F1', 'F2', 'SEC'], goal: { ja: 'クラウド基盤の運用・構築チームに配属', en: 'Assigned to a cloud platform team' } },
-  { id: 'app', name: { ja: 'アプリ開発エンジニア', en: 'Application developer' }, steps: ['F1', 'F3', 'AI1'], goal: { ja: '業務アプリの開発チームに配属', en: 'Assigned to a business-app team' } },
-  { id: 'lead', name: { ja: 'チームリーダー', en: 'Team leader' }, steps: ['F1', 'BIZ', 'LDR'], goal: { ja: '小規模チームのリーダー', en: 'Leads a small team' } },
+  { id: 'infra', name: { ja: 'インフラエンジニア', en: 'Infrastructure engineer' }, goal: { ja: 'クラウド基盤チームのリーダー', en: 'Lead of a cloud platform team' },
+    stages: [st('lv1', 'Lv1 基礎', 'Lv1 Foundations', '配属前の新人', 'New hire before placement', ['BIZ', 'F1']), st('lv2', 'Lv2 クラウド運用', 'Lv2 Cloud operations', '運用・構築の担当', 'Ops & build engineer', ['F2', 'SEC']), st('lv3', 'Lv3 リード', 'Lv3 Lead', 'チームリーダー', 'Team lead', ['LDR'])] },
+  { id: 'app', name: { ja: 'アプリ開発エンジニア', en: 'Application developer' }, goal: { ja: '業務アプリ開発のリーダー', en: 'Lead of a business-app team' },
+    stages: [st('lv1', 'Lv1 基礎', 'Lv1 Foundations', '配属前の新人', 'New hire before placement', ['BIZ', 'F1']), st('lv2', 'Lv2 開発', 'Lv2 Development', '開発の担当', 'Developer', ['F3', 'AI1']), st('lv3', 'Lv3 リード', 'Lv3 Lead', 'チームリーダー', 'Team lead', ['LDR'])] },
+  { id: 'ai', name: { ja: 'AI活用エンジニア', en: 'Applied-AI engineer' }, goal: { ja: '社内AI活用の推進役', en: 'Drives AI adoption in the company' },
+    stages: [st('lv1', 'Lv1 基礎', 'Lv1 Foundations', '配属前の新人', 'New hire before placement', ['BIZ', 'F1']), st('lv2', 'Lv2 クラウドとAI', 'Lv2 Cloud & AI', 'AI活用の担当', 'AI practitioner', ['F2', 'AI1']), st('lv3', 'Lv3 リード', 'Lv3 Lead', '推進リーダー', 'Programme lead', ['LDR'])] },
 ];
+export type TrainingState = 'done' | 'now' | 'next' | 'later';
+/** Where a learner stands on a training (F1 from records; BIZ is finished on entry; the rest follow the path). */
+export function trainingState(s: State, uid: string, trainingId: string, path: PathDef): TrainingState {
+  if (trainingId === 'BIZ') return 'done';
+  if (trainingId === 'F1') return completedCount(s, uid) >= s.items.length ? 'done' : 'now';
+  return path.stages[1].trainings.includes(trainingId) ? 'next' : 'later';
+}
+export const currentStage = (path: PathDef) => path.stages[0];
+
 export interface LearnerPlan { basis: 'training' | 'career'; pathId: string; target: number }
 export const defaultPlan = (uid: string): LearnerPlan => ({ basis: 'career', pathId: Number(uid.slice(1)) % 2 ? 'infra' : 'app', target: 80 });
 

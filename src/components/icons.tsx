@@ -39,6 +39,7 @@ const P: Record<string, string> = {
   arrowLeft: 'M19 12H5M12 19l-7-7 7-7',
   arrowRight: 'M5 12h14M12 5l7 7-7 7',
   lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+  chevron: 'M9 6l6 6-6 6',
 };
 export type IconName = keyof typeof P;
 
