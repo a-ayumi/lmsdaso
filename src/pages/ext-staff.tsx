@@ -224,35 +224,6 @@ export function Applications() {
   );
 }
 
-export function Cohorts() {
-  const { state: s } = useStore();
-  const { L, tt, lang } = useT();
-  const [extra, setExtra] = useKV<{ name: string; start: string; format: string; cap: number }[]>('cohorts', []);
-  const [f, setF] = useState({ name: tt('F1 2027年4月生', 'F1 Apr 2027 cohort'), start: '2027-04-05', format: 'online', cap: 50 });
-  const fmt: Record<string, string> = { online: tt('オンライン', 'Online'), classroom: tt('集合', 'Classroom'), self: tt('自己学習', 'Self-paced'), blended: tt('混合', 'Blended') };
-  return (
-    <div className="stack">
-      <PageHead title={tt('開講回・講師割当', 'Cohorts & instructors')} route="/cohorts" lead={tt('研修マスターと開講回を分けて管理します。開講回ごとに募集・定員・形式・担当講師を設定します。', 'Training masters and cohorts are separate. Each cohort has its own recruitment, seats, format and instructors.')} />
-      <Card title={tt('研修 F1 の開講回', 'F1 cohorts')}>
-        <table><thead><tr><th>{tt('開講回', 'Cohort')}</th><th>{tt('開始', 'Start')}</th><th>{tt('形式', 'Format')}</th><th>{tt('受講生', 'Learners')}</th><th>{tt('担当講師', 'Instructors')}</th><th>{tt('教材の版', 'Version')}</th></tr></thead>
-          <tbody>
-            {s.cohorts.map((c, i) => <tr key={c.id}><td>{L(c.name)}</td><td>{fmtDate(c.start, lang)}</td><td>{fmt.online}</td><td>{learners(s, c.id).length} / 50</td><td>{[0, 1].map(k => L(userById(s, `T0${i * 2 + k + 1}`)?.name)).join(', ')}</td><td>v{c.materialVersion}</td></tr>)}
-            {extra.map((c, i) => <tr key={i}><td>{c.name}</td><td>{fmtDate(c.start, lang)}</td><td>{fmt[c.format]}</td><td>0 / {c.cap}</td><td className="muted">{tt('未割当', 'Not assigned')}</td><td>v{latest(s.materials[1]).version}</td></tr>)}
-          </tbody></table>
-      </Card>
-      <Card title={tt('開講回を追加', 'Add a cohort')}>
-        <div className="form-grid">
-          <label className="field">{tt('名称', 'Name')}<input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>
-          <label className="field">{tt('開始日', 'Start')}<input type="date" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} /></label>
-          <label className="field">{tt('形式', 'Format')}<select value={f.format} onChange={e => setF({ ...f, format: e.target.value })}>{Object.entries(fmt).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <label className="field">{tt('定員', 'Seats')}<input type="number" value={f.cap} onChange={e => setF({ ...f, cap: Number(e.target.value) })} /></label>
-        </div>
-        <button onClick={() => setExtra([...extra, f])}>{tt('追加', 'Add')}</button>
-      </Card>
-    </div>
-  );
-}
-
 export function Surveys() {
   const { state: s } = useStore();
   const { tt } = useT();

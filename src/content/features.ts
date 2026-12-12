@@ -55,7 +55,7 @@ export const FEATURES: Feature[] = [
   f('F028', 4, '研修募集・応募フォーム・定員', 'Recruitment, application form, capacity', 'P1', '/trainings', 'learner'),
   f('F029', 4, '上長推薦・参加条件・承認', 'Manager recommendation & approval', 'P1', '/applications', 'admin'),
   f('F030', 4, '応募返信・メッセージスレッド', 'Application replies & threads', 'P1', '/applications', 'admin'),
-  f('F031', 4, '期別開講・クラス・講師割当', 'Cohorts, classes, instructor assignment', 'P1', '/cohorts', 'admin'),
+  f('F031', 4, '研修実施回の作成・修正・中止、講師割当と重複チェック', 'Create / edit / cancel runs, instructor assignment and clash check', 'P1', '/cohorts', 'admin'),
   f('F032', 4, '集合・オンライン・自己学習・混合形式', 'Classroom, online, self-paced, blended', 'P1', '/cohorts', 'admin'),
   f('F033', 4, '出欠・振替・待機者・キャンセル', 'Attendance, transfers, waitlist', 'P1', '/attendance', 'instructor'),
   f('F034', 4, '研修・試験・学習カレンダー', 'Training, exam & study calendar', 'P1', '/calendar', 'learner'),
@@ -132,6 +132,7 @@ export const FEATURES: Feature[] = [
   f('F104', 2, '制作・レビュー進捗ボードと LMS への直接公開', 'Production board, publish straight to LMS', 'P1', '/board', 'developer'),
   f('F105', 7, '予算・実績・着地（年次〜週次、部署・研修別）', 'Budget, actual, landing (year–week, by dept/training)', 'P1', '/finance', 'executive'),
   f('F106', 7, '担当受講生の一覧・比較・印（営業）', 'Account list, compare and flags (sales)', 'P1', '/accounts', 'sales'),
+  f('F108', 4, '研修マスタの作成・修正（科目・時間・休止）', 'Training master: create / edit subjects, hours, deactivate', 'P1', '/cohorts', 'admin'),
   f('F107', 7, '提案資料（項目選択・AI推薦文・印刷）', 'Proposal (choose items, AI recommendation, print)', 'P2', '/proposal/L001', 'sales'),
 ];
 

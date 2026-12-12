@@ -956,3 +956,18 @@ ol.dn-secs button.on { color: var(--ink); border-left-color: var(--accent); font
 .tag-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .tag-cats ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .tag-cats li { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+
+/* v0.9 — training runs */
+table.runs td { vertical-align: top; }
+table.runs .bar { width: 90px; margin-top: 4px; }
+tr.muted td { opacity: .55; }
+.master-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+ol.master-subs { margin: 4px 0 8px; padding-left: 20px; }
+table.runs { min-width: 900px; }
+table.runs td:first-child { min-width: 170px; }
+fieldset.inst-pick { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 4px 12px; }
+fieldset.inst-pick legend { padding: 0 4px; }
+ol.sub-edit { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+button.danger { background: var(--red); border-color: var(--red); color: #fff; }
+.danger-text { color: var(--red) !important; }
+.modal .form-grid + fieldset, .modal .callout { margin-top: 8px; }

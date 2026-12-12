@@ -10,6 +10,7 @@ import { Growth, Home } from './pages/hub-learner';
 import { CareerPath, LearningPath, SubjectPage, TrainingPage } from './pages/hub-curri';
 import { Board, DraftReview, Grades, LearnerDetail, TeachHome } from './pages/hub-staff';
 import { Finance } from './pages/hub-exec';
+import { Runs } from './pages/admin-runs';
 import { Accounts, Proposal } from './pages/hub-sales';
 import { InstructorProgress, Questions, Reviews } from './pages/instructor';
 import { Editor, Requests } from './pages/developer';
@@ -62,7 +63,7 @@ const NAV: Record<Role, Section[]> = {
   ],
   admin: [
     sec('ユーザー・権限', 'Users & roles', 'users', [pg('/users', 'ユーザー・タグ', 'Users & tags'), pg('/roles', '役割タグと権限', 'Role tags')]),
-    sec('募集・開講', 'Recruiting & cohorts', 'briefcase', [pg('/applications', '応募・承認', 'Applications'), pg('/cohorts', '開講回', 'Cohorts'), pg('/articles', 'お知らせ・記事', 'Articles'), pg('/reports', 'レポート', 'Reports')]),
+    sec('研修実施・募集', 'Runs & recruiting', 'briefcase', [pg('/cohorts', '研修実施', 'Training runs'), pg('/applications', '応募・承認', 'Applications'), pg('/articles', 'お知らせ・記事', 'Articles'), pg('/reports', 'レポート', 'Reports')]),
     sec('安全・運用', 'Security & ops', 'shield', [pg('/security', 'セキュリティ', 'Security'), pg('/backup', 'バックアップ', 'Backup'), pg('/audit', '操作履歴', 'Audit log')]),
     sec('通知・連携', 'Notifications & integrations', 'link', [pg('/notify-admin', '通知の管理', 'Notifications'), pg('/integrations', '連携・移行', 'Integrations')]),
   ],
@@ -301,7 +302,7 @@ export default function App() {
       community: () => <XL.Community />, portfolio: () => <XL.Portfolio />, trainings: () => <XL.Trainings />, calendar: () => <XL.Calendar />,
       live: () => <XL.Live />, settings: () => <XL.Settings />, help: () => <XL.Help />, search: () => <XL.Search />,
       attendance: () => <XS.Attendance />, exceptions: () => <XS.Exceptions />, bank: () => <XS.Bank />, authoring: () => <XS.Authoring />,
-      'content-analytics': () => <XS.ContentAnalytics />, applications: () => <XS.Applications />, cohorts: () => <XS.Cohorts />,
+      'content-analytics': () => <XS.ContentAnalytics />, applications: () => <XS.Applications />, cohorts: () => <Runs />,
       surveys: () => <XS.Surveys />, reports: () => <XS.Reports />, articles: () => <XS.Articles />, users: () => <XS.Users />,
       roles: () => <XS.Roles />, 'notify-admin': () => <XS.NotifyAdmin />, security: () => <XS.Security />, backup: () => <XS.Backup />,
       integrations: () => <XS.Integrations />, sales: () => <XS.Sales />,
