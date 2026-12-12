@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { useT } from '../i18n';
 import { addDays, bestAttempt, bucketOf, cohortOf, completedCount, elapsedDay, fmtDate, fmtDateTime, fmtTime, latest, userById } from '../logic';
-import { Badge, Bar, BucketBadge, Card, Empty, GradeBadge, HtmlEmbed, PageHead, Stat, VideoPlayer } from '../components/ui';
+import { Badge, Bar, BucketBadge, Card, Empty, GradeBadge, HtmlEmbed, Modal, PageHead, Stat, VideoPlayer } from '../components/ui';
 import { CATALOG, STATUS_LABEL } from '../content/curriculum';
 import { Icon } from '../components/icons';
 import { DRILL } from '../seed';
@@ -11,7 +11,7 @@ import type { ContentElement, FeedbackKind, Item } from '../types';
 
 export function Home() {
   const { state: s } = useStore();
-  const { t, L, lang } = useT();
+  const { t, L, tt, lang } = useT();
   const uid = s.sessionUserId;
   const me = userById(s, uid)!;
   const c = cohortOf(s, uid);
@@ -21,6 +21,31 @@ export function Home() {
   const extras = s.extras.filter(x => x.userId === uid);
   const notes = s.notifications.filter(n => n.userId === uid).slice(0, 4);
   const best = bestAttempt(s.attempts.filter(a => a.userId === uid));
+  // to-do list: overdue first, then extra learning, returned reports, and items due within 7 days
+  type Todo = { tag: string; text: string; when: string; href: string; tone: string; k: number };
+  const todos: Todo[] = [];
+  s.items.forEach(i => {
+    const b = bucketOf(s, uid, i);
+    const due = c ? addDays(c.start, i.standardDay - 1) : '';
+    const left = c ? Math.round((Date.parse(due) - Date.parse(s.today)) / 86_400_000) : 99;
+    if (b.bucket === 'overdue') todos.push({ tag: tt('遅れ', 'Late'), text: L(i.title), when: tt(`${b.overdueDays}日超過`, `${b.overdueDays}d over`), href: itemLink(i), tone: 'late', k: -b.overdueDays });
+    else if (b.bucket === 'in_time' && left <= 7) todos.push({ tag: tt('もうすぐ', 'Soon'), text: L(i.title), when: left <= 0 ? tt('今日まで', 'due today') : tt(`あと${left}日`, `in ${left}d`), href: itemLink(i), tone: 'soon', k: 100 + left });
+  });
+  extras.filter(x => x.status === 'assigned').forEach(x => todos.push({ tag: tt('追加学習', 'Extra'), text: L(x.title), when: fmtDate(x.due, lang), href: `#/extra/${x.id}`, tone: 'extra', k: 50 }));
+  s.submissions.filter(x => x.userId === uid && x.review.status === 'returned' && !s.submissions.some(y => y.userId === uid && y.revision > x.revision))
+    .forEach(x => todos.push({ tag: tt('差し戻し', 'Returned'), text: tt(`報告書 ${x.id} を直して再提出`, `Fix and resubmit ${x.id}`), when: '', href: '#/assignment/F1-P01', tone: 'late', k: -1000 }));
+  todos.sort((a, b) => a.k - b.k);
+  const subjects: { name: string; done: number; total: number; over: number }[] = [];
+  s.items.forEach(i => {
+    const m = s.materials.find(x => x.id === i.materialId);
+    const name = L(m?.subject);
+    let g = subjects.find(x => x.name === name);
+    if (!g) { g = { name, done: 0, total: 0, over: 0 }; subjects.push(g); }
+    g.total++;
+    const b = bucketOf(s, uid, i);
+    if (b.bucket === 'done') g.done++;
+    if (b.bucket === 'overdue') g.over++;
+  });
 
   return (
     <div className="stack">
@@ -45,18 +70,23 @@ export function Home() {
 
       {next && <NextCard item={next} />}
 
+      <Card title={tt('やること', 'To do')} actions={<span className="muted small">{tt('期限が近い順', 'By urgency')}</span>}>
+        {todos.length ? <ul className="todo">{todos.slice(0, 6).map((x, i) => (
+          <li key={i} className={x.tone}><a href={x.href}><span className="todo-tag">{x.tag}</span><span className="grow">{x.text}</span><span className="muted small nowrap">{x.when}</span></a></li>
+        ))}</ul> : <Empty>{tt('今やることはありません。', 'Nothing to do right now.')}</Empty>}
+      </Card>
+
       <div className="grid2">
-        <Card title={t('home.schedule')}>
-          <ul className="list">
-            {s.items.map(i => {
-              const b = bucketOf(s, uid, i);
-              return (
-                <li key={i.id}>
-                  <span>{L(i.title)}</span>
-                  <span className="row gap"><span className="muted small">{c && fmtDate(addDays(c.start, i.standardDay - 1), lang)}</span><BucketBadge bucket={b.bucket} days={b.overdueDays} /></span>
-                </li>
-              );
-            })}
+        <Card title={tt('科目ごとの進み具合', 'Progress by subject')} actions={<a href="#/course" className="small">{tt('すべての章', 'All chapters')} →</a>}>
+          <ul className="list compact subj-prog">
+            {subjects.map(g => (
+              <li key={g.name}>
+                <span className="sp-name">{g.name}</span>
+                <span className="sp-bar"><Bar value={g.done} max={g.total} /></span>
+                <span className="muted small num">{g.done}/{g.total}</span>
+                {g.over > 0 && <Badge tone="red">{tt(`遅れ ${g.over}`, `${g.over} late`)}</Badge>}
+              </li>
+            ))}
           </ul>
         </Card>
         <Card title={t('nav.notifications')} actions={<a href="#/notifications">{t('common.all')}</a>}>
@@ -188,7 +218,7 @@ export function Course() {
 
 export function Learn({ materialId, chapterId }: { materialId: string; chapterId: string }) {
   const { state: s, actions } = useStore();
-  const { t, L, lang } = useT();
+  const { t, L, tt, lang } = useT();
   const uid = s.sessionUserId;
   const m = s.materials.find(x => x.id === materialId);
   const v = m && latest(m);
@@ -205,6 +235,8 @@ export function Learn({ materialId, chapterId }: { materialId: string; chapterId
   const idx = v.chapters.findIndex(c => c.id === chapterId);
   const prev = v.chapters[idx - 1], next = v.chapters[idx + 1];
   const mine = s.feedback.filter(f => f.userId === uid && f.materialId === materialId && f.chapterId === chapterId);
+  const nextItem = s.items.find(i => s.progress[uid]?.[i.id]?.status !== 'done' && i.id !== item?.id);
+  const cohort = cohortOf(s, uid);
 
   return (
     <div className="learn">
@@ -223,13 +255,33 @@ export function Learn({ materialId, chapterId }: { materialId: string; chapterId
               : <button onClick={() => actions.markChapterDone(uid, item.id)}>{t('learn.complete')}</button>}
           </div>
         )}
+        {item && isLearner && p?.status === 'done' && nextItem && (
+          <a className="next" href={itemLink(nextItem)}>
+            <div><p className="eyebrow">{tt('次はこれ', 'Up next')}</p><h2>{L(nextItem.title)}</h2>
+              <p className="muted small">{tt('標準の期限', 'Standard due')} {cohort ? fmtDate(addDays(cohort.start, nextItem.standardDay - 1), lang) : `day ${nextItem.standardDay}`}</p></div>
+            <span className="btn">{tt('進む', 'Go')} →</span>
+          </a>
+        )}
         <div className="row between">
           {prev ? <a href={`#/learn/${m.id}/${prev.id}`}>← {L(prev.title)}</a> : <span />}
           {next && <a href={`#/learn/${m.id}/${next.id}`}>{L(next.title)} →</a>}
         </div>
       </div>
+      <aside className="side">
+        <Card title={<><span className="muted small">{L(m.subject)} ›</span> {L(m.title)}</>}>
+          <ol className="outline">{v.chapters.map((c2, i) => {
+            const it = s.items.find(x => x.materialId === m.id && x.chapterId === c2.id && x.kind === 'chapter') ?? s.items.find(x => x.materialId === m.id && x.chapterId === c2.id);
+            const st = it ? s.progress[uid]?.[it.id]?.status : undefined;
+            return (
+              <li key={c2.id} className={c2.id === ch.id ? 'on' : ''}>
+                <span className={`mark ${st === 'done' ? 'done' : st === 'in_progress' || st === 'awaiting_review' ? 'doing' : ''}`} aria-hidden>{st === 'done' ? '✓' : i + 1}</span>
+                <a href={`#/learn/${m.id}/${c2.id}`}>{L(c2.title)}</a>
+              </li>
+            );
+          })}</ol>
+        </Card>
       {isLearner && (
-        <aside className="side">
+        <>
           <FeedbackBox materialId={m.id} chapterId={ch.id} elements={ch.elements} videoSec={videoSec} target={target} setTarget={setTarget} />
           <Card title={t('fb.mine')}>
             {mine.length ? <ul className="list compact">{mine.map(f => (
@@ -240,8 +292,9 @@ export function Learn({ materialId, chapterId }: { materialId: string; chapterId
                 {f.kind !== 'memo' && <span className="small"><Badge tone={f.status === 'reflected' ? 'green' : 'gray'}>{t(`fbs.${f.status}`)}{f.reflectedVersion && ` v${f.reflectedVersion}`}</Badge></span>}
               </li>))}</ul> : <Empty>{t('common.none')}</Empty>}
           </Card>
-        </aside>
+        </>
       )}
+      </aside>
     </div>
   );
 }
@@ -318,7 +371,7 @@ function FeedbackBox({ materialId, chapterId, elements, videoSec, target, setTar
 
 export function TestPage({ testId }: { testId: string }) {
   const { state: s, actions } = useStore();
-  const { t, L, lang } = useT();
+  const { t, L, tt, lang } = useT();
   const uid = s.sessionUserId;
   const test = s.tests.find(x => x.id === testId);
   const mine = s.attempts.filter(a => a.userId === uid && a.testId === testId);
@@ -345,7 +398,8 @@ export function TestPage({ testId }: { testId: string }) {
         <div className={`callout ${last.passed ? 'okbox' : 'warn'}`} role="status">
           <b>{t('test.result', { score: last.score ?? 0 })} — {last.passed ? t('test.passed') : t('test.failed')}</b>
           <ol className="explain">{test.questions.map((q, i) => (
-            <li key={q.id}>{last.answers[i] === q.answer ? '✓' : '✗'} {L(q.text)} <span className="muted small">{L(q.explanation)}</span></li>
+            <li key={q.id}>{last.answers[i] === q.answer ? '✓' : '✗'} {L(q.text)} <span className="muted small">{L(q.explanation)}</span>
+              {last.answers[i] !== q.answer && q.ref && <> <a className="small" href={`#/learn/${q.ref.materialId}/${q.ref.chapterId}`}>{tt('この章を復習', 'Review this chapter')} →</a></>}</li>
           ))}</ol>
         </div>
       )}
@@ -369,7 +423,8 @@ export function TestPage({ testId }: { testId: string }) {
 
 function TestRunner({ attemptId, onDone }: { attemptId: string; onDone: (id: string) => void }) {
   const { state: s, actions } = useStore();
-  const { t, L } = useT();
+  const { t, L, tt } = useT();
+  const [review, setReview] = useState(false);
   const a = s.attempts.find(x => x.id === attemptId)!;
   const test = s.tests.find(x => x.id === a.testId)!;
   const [elapsed, setElapsed] = useState(a.elapsedSec);
@@ -387,6 +442,11 @@ function TestRunner({ attemptId, onDone }: { attemptId: string; onDone: (id: str
   const q = test.questions[a.current];
   const answered = a.answers.filter(x => x !== null).length;
   const setAnswer = (i: number) => { const ans = [...a.answers]; ans[a.current] = i; actions.saveAttempt(attemptId, { answers: ans }); };
+  const flags = a.flags ?? [];
+  const flagged = flags.includes(a.current);
+  const toggleFlag = () => actions.saveAttempt(attemptId, { flags: flagged ? flags.filter(f => f !== a.current) : [...flags, a.current] });
+  const go = (i: number) => { setReview(false); actions.saveAttempt(attemptId, { current: i }); };
+  const submit = () => { actions.submitAttempt(attemptId); onDone(attemptId); };
   return (
     <div className="stack narrow">
       <div className="row between wrap">
@@ -395,9 +455,9 @@ function TestRunner({ attemptId, onDone }: { attemptId: string; onDone: (id: str
       </div>
       {resumed && <div className="callout info">{t('test.resumed')}</div>}
       <div className="qnav">{test.questions.map((_, i) => (
-        <button key={i} className={`${i === a.current ? 'on' : ''} ${a.answers[i] !== null ? 'answered' : ''}`} onClick={() => actions.saveAttempt(attemptId, { current: i })} aria-label={`Q${i + 1}`}>{i + 1}</button>
-      ))}</div>
-      <Card title={`Q${a.current + 1}. ${L(q.text)}`}>
+        <button key={i} className={`${i === a.current ? 'on' : ''} ${a.answers[i] !== null ? 'answered' : ''} ${flags.includes(i) ? 'flagged' : ''}`} onClick={() => go(i)} aria-label={`Q${i + 1}`}>{i + 1}</button>
+      ))}<span className="muted small qcount">{tt(`回答 ${answered}/${test.questions.length}`, `Answered ${answered}/${test.questions.length}`)}</span></div>
+      <Card title={`Q${a.current + 1}. ${L(q.text)}`} actions={<button className={`ghost small ${flagged ? 'pressed' : ''}`} onClick={toggleFlag} aria-pressed={flagged}><Icon name="star" size={13} /> {tt('後で見直す', 'Review later')}</button>}>
         <div className="choices" role="radiogroup">
           {q.choices.map((c, i) => (
             <label key={i} className={`choice ${a.answers[a.current] === i ? 'on' : ''}`}>
@@ -412,9 +472,21 @@ function TestRunner({ attemptId, onDone }: { attemptId: string; onDone: (id: str
           {a.current > 0 && <button className="ghost" onClick={() => actions.saveAttempt(attemptId, { current: a.current - 1 })}>←</button>}
           {a.current < test.questions.length - 1
             ? <button onClick={() => actions.saveAttempt(attemptId, { current: a.current + 1 })}>{t('test.next')} →</button>
-            : <button onClick={() => { if (answered < test.questions.length && !confirm(t('test.confirmUnanswered'))) return; actions.submitAttempt(attemptId); onDone(attemptId); }}>{t('test.submit')}</button>}
+            : <button onClick={() => setReview(true)}>{tt('見直して提出', 'Review & submit')}</button>}
         </div>
       </div>
+      {review && (
+        <Modal title={tt('提出前の確認', 'Before you submit')} onClose={() => setReview(false)}>
+          <table className="small"><tbody>{test.questions.map((qq, i) => (
+            <tr key={qq.id}><td>Q{i + 1}</td><td>{L(qq.text)}</td>
+              <td className="nowrap">{a.answers[i] === null ? <Badge tone="red">{tt('未回答', 'Blank')}</Badge> : <Badge tone="green">{tt('回答済み', 'Answered')}</Badge>} {flags.includes(i) && <Badge tone="amber">{tt('見直し', 'Flagged')}</Badge>}</td>
+              <td><button className="ghost small" onClick={() => go(i)}>{tt('戻る', 'Go')}</button></td></tr>
+          ))}</tbody></table>
+          {answered < test.questions.length && <p className="warn-text small">{t('test.confirmUnanswered')}</p>}
+          <div className="row gap"><button onClick={submit}>{t('test.submit')}</button><button className="ghost" onClick={() => setReview(false)}>{tt('続けて解く', 'Keep working')}</button></div>
+          <p className="muted small">{tt('提出すると採点されます。回数は提出時に1回消費します。', 'Submitting scores the test and uses one attempt.')}</p>
+        </Modal>
+      )}
       <p className="muted small">{t('test.pauseHint')}</p>
     </div>
   );
@@ -486,12 +558,24 @@ export function AssignmentPage({ assignmentId }: { assignmentId: string }) {
 }
 
 export function AiPanel({ ai }: { ai: import('../types').AiReview }) {
-  const { t, L } = useT();
+  const { t, L, tt } = useT();
   if (ai.status === 'running') return <div className="ai running" role="status"><span className="spinner" /> {t('ai.running')}</div>;
   if (ai.status === 'failed') return <div className="ai failed">{t('ai.failed')}</div>;
   return (
     <div className="ai">
       <div className="row gap"><GradeBadge grade={ai.grade} /><div><b>{t('ai.grade')} {ai.grade}</b> <span className="muted">({ai.percent}%)</span><div className="muted small">{t('ai.scale')}</div></div></div>
+      {ai.rubric && (
+        <table className="rubric">
+          <tbody>{ai.rubric.map(r => (
+            <tr key={r.key} className={r.percent < 70 ? 'low' : ''}>
+              <th scope="row">{L(r.name)}</th>
+              <td className="rb-bar"><span className="bar"><span className={`bar-fill ${r.percent < 70 ? 'warn' : ''}`} style={{ width: `${r.percent}%` }} /></span></td>
+              <td className="num">{r.percent}</td>
+              <td className="small">{L(r.note)}<span className="muted"> — {tt('根拠', 'evidence')}: {L(r.evidence)}</span></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
       <p><b>{t('ai.good')}</b> {L(ai.good)}</p>
       <p><b>{t('ai.improve')}</b> {L(ai.improve)}</p>
       <p className="muted small">{t('ai.note')}</p>

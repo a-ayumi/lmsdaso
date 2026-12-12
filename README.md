@@ -57,3 +57,13 @@ Pushing to `main` builds and publishes to GitHub Pages via `.github/workflows/de
 - F1 expanded to 7 subjects and 13 learning items. The company curriculum (7 trainings) is listed under Courses.
 - Navigation: the sidebar lists a few task-based sections per role; the pages of a section appear as tabs at the top of each page.
 - The Courses page shows the full training › subject › material › chapter › item tree.
+
+## v0.4 brush-up
+
+- AI review is broken down into four criteria, each with evidence. The overall % is their average.
+- Instructor review: oldest-first or lowest-grade-first sorting, waiting-day badges, comment templates, quote the AI note.
+- Learning screen: chapter outline, video speed and clickable transcript, "up next" card after completing.
+- Test: "review later" flags, pre-submit check, links from wrong answers to the chapter to revisit.
+- Learner home: to-do list (overdue / returned / extra / due soon) and progress by subject.
+- KPI: overdue rate by subject (heat table) and instructor review backlog.
+- App-wide: toast confirmations after actions; Ctrl/Cmd+K palette to jump to screens, chapters (full-text) and feature demos.

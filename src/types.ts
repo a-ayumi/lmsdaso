@@ -84,6 +84,8 @@ export interface Question {
   choices: L[];
   answer: number;
   explanation: L;
+  /** Chapter to revisit when this question is missed. */
+  ref?: { materialId: string; chapterId: string };
 }
 
 export interface Test {
@@ -105,6 +107,8 @@ export interface Attempt {
   answers: (number | null)[];
   current: number;
   elapsedSec: number;
+  /** Questions the learner marked "review later". */
+  flags?: number[];
   score?: number;
   passed?: boolean;
   materialVersion: number;
@@ -112,9 +116,12 @@ export interface Attempt {
 
 export type AiGrade = 'S' | 'A' | 'B' | 'C' | 'E';
 
+export interface RubricRow { key: string; name: L; percent: number; note: L; evidence: L }
+
 export interface AiReview {
   status: 'running' | 'done' | 'failed';
   percent?: number;
+  rubric?: RubricRow[];
   grade?: AiGrade;
   good?: L;
   improve?: L;

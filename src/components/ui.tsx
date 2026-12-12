@@ -73,8 +73,11 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 /** Dummy video: a timeline with slides, so the demo needs no video file. */
 export function VideoPlayer({ el, onTime }: { el: ContentElement; onTime?: (sec: number) => void }) {
   const { L, t } = useT();
+  const { tt } = useT();
   const [sec, setSec] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [script, setScript] = useState(false);
   const dur = el.durationSec ?? 0;
   const cb = useRef(onTime);
   cb.current = onTime;
@@ -84,9 +87,9 @@ export function VideoPlayer({ el, onTime }: { el: ContentElement; onTime?: (sec:
       const n = Math.min(dur, s + 1);
       if (n >= dur) setPlaying(false);
       return n;
-    }), 250); // 4x speed for the demo
+    }), 250 / rate); // demo runs 4x real time
     return () => clearInterval(id);
-  }, [playing, dur]);
+  }, [playing, dur, rate]);
   useEffect(() => { cb.current?.(sec); }, [sec]);
   const seg = [...(el.segments ?? [])].reverse().find(s => s.from <= sec);
   return (
@@ -98,9 +101,16 @@ export function VideoPlayer({ el, onTime }: { el: ContentElement; onTime?: (sec:
       <div className="video-ctrl">
         <button onClick={() => setPlaying(p => !p)} aria-label={playing ? t('v.pause') : t('v.play')}>{playing ? '❚❚' : '▶'}</button>
         <input type="range" min={0} max={dur} value={sec} onChange={e => setSec(Number(e.target.value))} aria-label={t('v.seek')} />
-        <button className="ghost small" onClick={() => setSec(205)}>03:25</button>
+        <select value={rate} onChange={e => setRate(Number(e.target.value))} aria-label={tt('再生速度', 'Speed')}>{[1, 1.5, 2].map(r => <option key={r} value={r}>{r}x</option>)}</select>
+        <button className={`ghost small ${script ? 'pressed' : ''}`} onClick={() => setScript(v => !v)}>{tt('文字起こし', 'Transcript')}</button>
       </div>
-      <p className="hint">{t('v.hint')}</p>
+      {script && (
+        <ol className="transcript">{(el.segments ?? []).map((sg, i) => {
+          const end = el.segments?.[i + 1]?.from ?? dur;
+          return <li key={i} className={sec >= sg.from && sec < end ? 'on' : ''}><button className="link" onClick={() => setSec(sg.from)}>{fmtTime(sg.from)}</button> {L(sg.text)}</li>;
+        })}</ol>
+      )}
+      <p className="hint">{(el.segments ?? []).some(sg => sg.from === 205) && <><button className="link" onClick={() => setSec(205)}>03:25</button> </>}{t('v.hint')}</p>
     </div>
   );
 }

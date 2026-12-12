@@ -1,10 +1,11 @@
+import { rubricFor, spread } from './rubric';
 import type {
   L, Attempt, Cohort, EarlyStats, Item, ItemProgress, Material, State, Submission, Test, User,
 } from './types';
 
 /** All people, scores and records below are fictional. */
 
-export const SCHEMA = 5;
+export const SCHEMA = 6;
 export const DEMO_TODAY = '2027-02-01';
 export const DEMO_LATER = '2027-02-15'; // "7 days after the Feb cohort started"
 export const MAIN_LEARNER = 'L001';
@@ -205,6 +206,7 @@ function materials(): Material[] {
 function tests(): Test[] {
   const q = (id: string, ja: string, en: string, cj: string[], ce: string[], answer: number, xj: string, xe: string) => ({
     id, text: { ja, en }, choices: cj.map((c, i) => ({ ja: c, en: ce[i] })), answer, explanation: { ja: xj, en: xe },
+    ref: { materialId: 'MAT-000123', chapterId: id === 'q5' || id === 'q4' ? 'ch2' : 'ch1' },
   });
   return [{
     id: 'F1-T01', title: { ja: 'F1 確認テスト', en: 'F1 check test' }, passScore: 70, maxAttempts: 2, timeLimitSec: 600,
@@ -362,7 +364,7 @@ export function createSeed(): State {
         id: `SUB-${pad(++sub)}`, assignmentId: 'F1-P01', userId: u.id, revision: 1,
         fileName: `report_${u.id}.pdf`, fileSize: 180_000 + Math.floor(r() * 200_000),
         submittedAt: pending ? '2027-01-30T17:40:00' : '2027-01-19T15:00:00',
-        ai: { status: 'done', percent: pct, grade: gradeOf(pct), model: 'demo-ai', at: pending ? '2027-01-30T17:41:00' : '2027-01-19T15:01:00',
+        ai: { status: 'done', percent: pct, grade: gradeOf(pct), rubric: rubricFor(spread(pct)), model: 'demo-ai', at: pending ? '2027-01-30T17:41:00' : '2027-01-19T15:01:00',
           good: { ja: '確認対象と結果が表形式で整理されています。', en: 'Targets and results are well organised in a table.' },
           improve: { ja: '失敗時の次の確認先を追記すると良くなります。', en: 'Add the next step to check when it fails.' } },
         review: pending ? { status: 'pending' } : { status: 'approved', by: instructorOf[u.id], at: '2027-01-20T10:00:00' },

@@ -13,6 +13,8 @@ import { Kpi, Notifications, Overview, Roadmap } from './pages/executive';
 import * as XL from './pages/ext-learner';
 import * as XS from './pages/ext-staff';
 import { Architecture, Catalog, Cost, ROLE_NAME, Welcome } from './pages/info';
+import { Palette, type PaletteEntry } from './components/palette';
+import { Toaster } from './toast';
 
 function useHash() {
   const [h, setH] = useState(location.hash || '');
@@ -150,6 +152,7 @@ export default function App() {
   const { t, L, tt, lang } = useT();
   const path = useHash();
   const me = userById(s, s.sessionUserId)!;
+  const [pal, setPal] = useState(false);
   const [tourOpen, setTourOpen] = useState(() => { const v = localStorage.getItem('lmsdaso:tourOpen'); return v === null ? false : v !== '0'; });
   useEffect(() => localStorage.setItem('lmsdaso:tourOpen', tourOpen ? '1' : '0'), [tourOpen]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
@@ -199,6 +202,12 @@ export default function App() {
   const cur = sections.find(x => x.pages.some(p => hit(p, path)));
   const curPage = cur?.pages.find(p => hit(p, path));
   const online = 14 + (s.today === DEMO_LATER ? 9 : 0);
+  const palettePages: PaletteEntry[] = [
+    ...sections.flatMap(x => x.pages.map(p => ({ label: p.label, group: { ja: '画面', en: 'Screens' }, href: p.href, icon: x.icon, hint: L(x.label) }))),
+    ...([['/welcome', '製品案内', 'Product guide', 'home'], ['/catalog', '機能一覧', 'Feature catalog', 'grid'], ['/architecture', 'アーキテクチャ', 'Architecture', 'layers'], ['/cost', '費用', 'Cost', 'yen'],
+      ['/notifications', '通知', 'Notifications', 'bell'], ['/settings', '設定', 'Settings', 'settings'], ['/help', 'ヘルプ', 'Help', 'help'], ['/search', '教材の全文検索', 'Content search', 'search']] as const)
+      .map(([href, ja, en, icon]) => ({ label: { ja, en }, group: { ja: '共通', en: 'General' }, href, icon: icon as IconName })),
+  ];
 
   return (
     <div className={`app ${info ? 'is-info' : ''}`} data-role={me.role}>
@@ -211,6 +220,7 @@ export default function App() {
           <a href="#/cost" className={path.startsWith('/cost') ? 'on' : ''}>{tt('費用', 'Cost')}</a>
         </nav>
         <div className="top-right">
+          <button className="ghost small palette-btn" onClick={() => setPal(true)} aria-label={tt('移動・検索', 'Go to / search')}><Icon name="search" size={14} /><span>{tt('移動・検索', 'Go to')}</span><kbd>Ctrl K</kbd></button>
           <span className="chip date" title={t('top.dateTitle')}><Icon name="calendar" size={14} /> {fmtDate(s.today, lang)}</span>
           <span className="chip presence" title={tt('いまオンラインの人数（架空）', 'People online now (fictional)')}><span className="dot-online" />{online}</span>
           <label className="persona">
@@ -266,6 +276,8 @@ export default function App() {
         </nav>
       )}
       <Tour open={tourOpen} setOpen={setTourOpen} />
+      <Palette pages={palettePages} open={pal} setOpen={setPal} canLearn={['learner', 'instructor', 'developer'].includes(me.role)} />
+      <Toaster />
     </div>
   );
 }

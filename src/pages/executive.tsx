@@ -37,7 +37,7 @@ export function Overview({ onStartTour }: { onStartTour: () => void }) {
 
 export function Kpi() {
   const { state: s, actions } = useStore();
-  const { t, L, lang } = useT();
+  const { t, L, tt, lang } = useT();
   const jan = s.cohorts[0], feb = s.cohorts[1];
   const janL = learners(s, jan.id);
   const all = learners(s);
@@ -55,6 +55,26 @@ export function Kpi() {
   s.submissions.forEach(x => { const p = latestSubs.get(x.userId); if (!p || p.revision < x.revision) latestSubs.set(x.userId, x); });
   const gradeCount = grades.map(g => [...latestSubs.values()].filter(x => x.ai.grade === g).length);
   const maxG = Math.max(1, ...gradeCount);
+  // overdue rate by subject and cohort
+  const subjects: { name: string; items: typeof s.items }[] = [];
+  s.items.forEach(i => {
+    const n = L(s.materials.find(m => m.id === i.materialId)?.subject);
+    const g = subjects.find(x => x.name === n);
+    if (g) g.items.push(i); else subjects.push({ name: n, items: [i] });
+  });
+  const lateRate = (cid: string, items: typeof s.items) => {
+    const ls = learners(s, cid);
+    const c = s.cohorts.find(x => x.id === cid)!;
+    if (elapsedDay(c, s.today) <= 0) return null;
+    return pct(ls.filter(u => items.some(i => bucketOf(s, u.id, i).bucket === 'overdue')).length, ls.length);
+  };
+  const heat = (v: number | null) => v === null ? 'na' : v >= 30 ? 'h3' : v >= 15 ? 'h2' : v > 0 ? 'h1' : 'h0';
+  // instructor review backlog
+  const backlog = s.users.filter(u => u.role === 'instructor').map(u => {
+    const pend = s.submissions.filter(x => x.review.status === 'pending' && s.instructorOf[x.userId] === u.id);
+    const oldest = pend.reduce((m, x) => Math.max(m, Math.round((Date.parse(s.today) - Date.parse(x.submittedAt.slice(0, 10))) / 86_400_000)), 0);
+    return { u, n: pend.length, oldest };
+  }).filter(x => x.n > 0).sort((a2, b2) => b2.oldest - a2.oldest || b2.n - a2.n);
 
   return (
     <div className="stack">
@@ -90,6 +110,25 @@ export function Kpi() {
         <div className="legend small"><span><i className="done" />{t('b.done')}</span><span><i className="awaiting" />{t('b.awaiting')}</span><span><i className="overdue" />{t('b.overdue')}</span></div>
         <p className="muted small">{L(jan.name)} (n={janL.length})</p>
       </Card>
+
+      <div className="grid2">
+        <Card title={tt('科目別の遅れ率', 'Overdue rate by subject')}>
+          <table className="heat">
+            <thead><tr><th>{tt('科目', 'Subject')}</th>{s.cohorts.map(c => <th key={c.id} className="num">{L(c.name).replace(/^F1 /, '')}</th>)}</tr></thead>
+            <tbody>{subjects.map(g => (
+              <tr key={g.name}><td>{g.name}</td>{s.cohorts.map(c => { const v = lateRate(c.id, g.items); return <td key={c.id} className={`num ${heat(v)}`}>{v === null ? tt('開講前', 'not started') : `${v}%`}</td>; })}</tr>
+            ))}</tbody>
+          </table>
+          <p className="muted small">{tt('その科目に標準日を過ぎた未完了がある受講生の割合。講師確認待ちは含みません。', 'Share of learners with an item past its standard day in that subject. Waiting for review is excluded.')}</p>
+        </Card>
+        <Card title={tt('講師の確認待ち', 'Instructor review backlog')}>
+          {backlog.length ? <table>
+            <thead><tr><th>{tt('講師', 'Instructor')}</th><th className="num">{tt('件数', 'Waiting')}</th><th className="num">{tt('最長の待ち', 'Oldest')}</th></tr></thead>
+            <tbody>{backlog.map(r => <tr key={r.u.id}><td>{L(r.u.name)} <span className="muted small">{L(r.u.groupLabel)}</span></td><td className="num">{r.n}</td><td className={`num ${r.oldest >= 2 ? 'warn-text' : ''}`}>{tt(`${r.oldest}日`, `${r.oldest}d`)}</td></tr>)}</tbody>
+          </table> : <Empty>{tt('確認待ちはありません。', 'Nothing waiting.')}</Empty>}
+          <p className="muted small">{tt('目安：提出から2日以内に確認（仮置き）。待ちが長い講師には運用担当が声をかけます。', 'Target: review within 2 days of submission (placeholder). Operations follows up on long waits.')}</p>
+        </Card>
+      </div>
 
       <div className="grid2">
         <Card title={t('kpi.revision')}>

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { createSeed, DEMO_LATER, SCHEMA } from './seed';
 import { AI_DELAY_MS, applyChanges, proposeRevision, reviewReport, type ProposalChange } from './mockAi';
 import { addDays, bestAttempt, latest } from './logic';
+import { toast } from './toast';
 import type { Attempt, ContentElement, Feedback, FeedbackKind, L, Lang, State } from './types';
 
 const KEY = 'lmsdaso:state';
@@ -123,7 +124,7 @@ function useStoreImpl() {
       const p = d.progress[uid]?.I05;
       if (p && p.status === 'not_started') p.status = 'in_progress';
     }),
-    saveAttempt: (id: string, patch: Partial<Pick<Attempt, 'answers' | 'current' | 'elapsedSec'>>) => update(d => {
+    saveAttempt: (id: string, patch: Partial<Pick<Attempt, 'answers' | 'current' | 'elapsedSec' | 'flags'>>) => update(d => {
       const a = d.attempts.find(x => x.id === id);
       if (a && a.status === 'in_progress') Object.assign(a, patch);
     }),
@@ -294,7 +295,46 @@ function useStoreImpl() {
       audit(d, now, { ja: `CSV出力：${what}`, en: `CSV export: ${what}` }, what);
     }),
   };
-  return { state, actions };
+
+  // Confirmations shown as toasts. Kept outside the state updaters, which React may run twice.
+  const x = (ja: string, en: string): L => ({ ja, en });
+  const s0 = () => stateRef.current;
+  const withToasts: typeof actions = {
+    ...actions,
+    submitAttempt: id => {
+      const a = s0().attempts.find(y => y.id === id);
+      const test = a && s0().tests.find(y => y.id === a.testId);
+      actions.submitAttempt(id);
+      if (a && test && a.status === 'in_progress') {
+        const sc = Math.round(test.questions.filter((q, i) => a.answers[i] === q.answer).length / test.questions.length * 100);
+        toast(sc >= test.passScore ? x(`提出しました：${sc}点・合格`, `Submitted: ${sc} pts, passed`) : x(`提出しました：${sc}点`, `Submitted: ${sc} pts`), sc >= test.passScore ? 'ok' : 'warn');
+      }
+    },
+    submitReport: (...a) => {
+      actions.submitReport(...a);
+      toast(x('提出しました。AIが下見をしています…', 'Submitted. The AI is pre-checking…'), 'info');
+      setTimeout(() => toast(x('AIの下見が終わりました', 'AI pre-check finished')), AI_DELAY_MS + 50);
+    },
+    reviewReport: (id, approve, comment) => {
+      actions.reviewReport(id, approve, comment);
+      toast(approve ? x(`${id} を承認し、本人に通知しました`, `Approved ${id}; learner notified`) : x(`${id} を差し戻し、本人に通知しました`, `Returned ${id}; learner notified`), approve ? 'ok' : 'warn');
+    },
+    addFeedback: f => {
+      actions.addFeedback(f);
+      toast(f.kind === 'memo' ? x('メモを保存しました', 'Note saved') : x('担当講師に送りました', 'Sent to your instructor'));
+    },
+    replyFeedback: (id, text, forward) => { actions.replyFeedback(id, text, forward); toast(forward ? x('回答し、教材開発へ回しました', 'Answered and forwarded to content') : x('回答しました', 'Answered')); },
+    publishDraft: id => { actions.publishDraft(id); toast(x('新しい版を公開しました。質問者に通知しました', 'New version published; askers notified')); },
+    assignExtras: (ids, ...r) => { actions.assignExtras(ids, ...r); toast(x(`${ids.length}名に追加学習を割り当てました`, `Assigned extra learning to ${ids.length}`)); },
+    cancelBatch: id => { actions.cancelBatch(id); toast(x('一括割当を取り消しました', 'Batch cancelled'), 'warn'); },
+    completeExtra: id => { actions.completeExtra(id); toast(x('追加学習を完了しました', 'Extra learning completed')); },
+    markChapterDone: (u, i) => { actions.markChapterDone(u, i); toast(x('章を完了にしました', 'Chapter completed')); },
+    grantAttempt: (u, r) => { actions.grantAttempt(u, r); toast(x(`${u} の受験回数を1回追加しました`, `Granted ${u} one more attempt`)); },
+    correctScore: (a, sc, r) => { actions.correctScore(a, sc, r); toast(x(`採点を ${sc}点に訂正しました`, `Score corrected to ${sc}`)); },
+    logExport: w => { actions.logExport(w); toast(x('CSVを出力しました（操作履歴に記録）', 'CSV exported (logged)')); },
+    advanceTime: () => { actions.advanceTime(); toast(x('デモの日付を進めました', 'Demo date advanced'), 'info'); },
+  };
+  return { state, actions: withToasts };
 }
 
 type Store = ReturnType<typeof useStoreImpl>;

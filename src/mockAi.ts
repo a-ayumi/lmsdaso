@@ -1,3 +1,4 @@
+import { rubricFor } from './rubric';
 import { gradeOf } from './seed';
 import type { AiReview, ContentElement, L, MaterialVersion } from './types';
 
@@ -13,6 +14,7 @@ export function reviewReport(revision: number, fail: boolean, now: string): AiRe
   const percent = revision <= 1 ? 72 : 88;
   return {
     status: 'done', percent, grade: gradeOf(percent), model: AI_MODEL, at: now,
+    rubric: rubricFor(revision <= 1 ? [90, 80, 70, 48] : [95, 90, 85, 82]),
     good: revision <= 1
       ? { ja: '確認対象のIPアドレスと実行コマンドが明記されています。', en: 'The target IP address and the command are clearly stated.' }
       : { ja: '確認対象・手順・結果に加え、失敗時の次の確認先まで書けています。', en: 'Target, steps and result are covered, including the next check on failure.' },
