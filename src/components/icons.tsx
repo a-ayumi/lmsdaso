@@ -35,6 +35,7 @@ const P: Record<string, string> = {
   play: 'M5 3l14 9-14 9z',
   info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h0',
   arrow: 'M5 12h14M12 5l7 7-7 7',
+  message: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
   arrowLeft: 'M19 12H5M12 19l-7-7 7-7',
   arrowRight: 'M5 12h14M12 5l7 7-7 7',
   lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',

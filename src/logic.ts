@@ -60,7 +60,6 @@ export function canSeeLearner(s: State, viewerId: string, learnerId: string): bo
   if (!v) return false;
   if (v.role === 'learner') return viewerId === learnerId;
   if (v.role === 'instructor') return s.instructorOf[learnerId] === viewerId;
-  if (v.role === 'operator') return true;
   return false; // developer & executive see aggregates / anonymised requests only
 }
 

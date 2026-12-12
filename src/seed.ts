@@ -5,7 +5,7 @@ import type {
 
 /** All people, scores and records below are fictional. */
 
-export const SCHEMA = 6;
+export const SCHEMA = 7;
 export const DEMO_TODAY = '2027-02-01';
 export const DEMO_LATER = '2027-02-15'; // "7 days after the Feb cohort started"
 export const MAIN_LEARNER = 'L001';
@@ -387,7 +387,6 @@ export function createSeed(): State {
         : { ja: '他研修の担当（F1の担当なし）', en: 'Other trainings (no F1 learners)' },
     })),
     { id: 'D01', role: 'developer', name: { ja: '作田 創', en: 'Hajime Sakuta' }, title: { ja: '教材開発者', en: 'Content developer' } },
-    { id: 'O01', role: 'operator', name: { ja: '運野 回', en: 'Mawaru Unno' }, title: { ja: '研修運用担当', en: 'Training operations' } },
     { id: 'A01', role: 'admin', name: { ja: '管谷 守', en: 'Mamoru Sugaya' }, title: { ja: 'システム管理者', en: 'System administrator' } },
     { id: 'S01', role: 'sales', name: { ja: '営田 結', en: 'Yui Eida' }, title: { ja: '営業・キャリアアドバイザー', en: 'Sales / career advisor' } },
     { id: 'E01', role: 'executive', name: { ja: '経堂 治', en: 'Osamu Kyodo' }, title: { ja: '執行役員（人材開発担当）', en: 'Executive officer, talent development' } },

@@ -546,7 +546,7 @@ export const TRAININGS = [
 ];
 export const SEED_APPS: Application[] = [
   { id: 'AP-01', user: 'L014', training: 'F2', reason: 'クラウド案件に入りたい', manager: '課長 田村', status: 'applied', thread: [], interview: 'none' },
-  { id: 'AP-02', user: 'L030', training: 'AI1', reason: '業務の自動化に活かしたい', manager: '部長 小林', status: 'applied', thread: [{ by: 'O01', text: '定員に達しているため、待機の扱いになります。' }], interview: 'link_sent' },
+  { id: 'AP-02', user: 'L030', training: 'AI1', reason: '業務の自動化に活かしたい', manager: '部長 小林', status: 'applied', thread: [{ by: 'A01', text: '定員に達しているため、待機の扱いになります。' }], interview: 'link_sent' },
 ];
 
 export function Trainings() {
@@ -561,12 +561,12 @@ export function Trainings() {
   const apply = (tid: string) => {
     const id = `AP-${String(apps.length + 1).padStart(2, '0')}`;
     setApps([...apps, { id, user: uid, training: tid, reason: form.reason, manager: form.manager, status: 'applied', thread: [], interview: 'none', skip: diag !== null && diag >= 80 }]);
-    actions.notifyUser('O01', x(`新しい応募 ${id}`, `New application ${id}`), '#/applications');
+    actions.notifyUser('A01', x(`新しい応募 ${id}`, `New application ${id}`), '#/applications');
     setOpen(null); setForm({ reason: '', manager: '' }); setDiag(null);
   };
   return (
     <div className="stack">
-      <PageHead title={tt('研修を探す・応募する', 'Find and apply for trainings')} route="/trainings" lead={tt('本人応募のほか、上長・営業の推薦、運用担当の直接登録、必須割当にも対応します。応募の状態と受講の状態は別に管理します。', 'Besides self-application: manager/sales recommendation, direct enrolment and mandatory assignment. Application and enrolment status are separate.')} />
+      <PageHead title={tt('研修を探す・応募する', 'Find and apply for trainings')} route="/trainings" lead={tt('本人応募のほか、上長・営業の推薦、研修事務局の直接登録、必須割当にも対応します。応募の状態と受講の状態は別に管理します。', 'Besides self-application: manager/sales recommendation, direct enrolment and mandatory assignment. Application and enrolment status are separate.')} />
       <div className="grid3">
         {TRAININGS.map(t => {
           const full = t.taken >= t.cap;
@@ -713,9 +713,9 @@ export function Help() {
       <PageHead title={tt('ヘルプ', 'Help')} route="/help" />
       <Card title={tt('よくある質問', 'FAQ')}>{faq.map(([q, a], i) => <details key={i} className="faq"><summary>{q}</summary><p>{a}</p></details>)}</Card>
       <Card title={tt('問い合わせ', 'Contact')}>
-        {sent ? <p className="ok">{tt('受け付けました。運用担当から LMS 内で返信します。', 'Received. Operations will reply inside the LMS.')}</p> : <>
+        {sent ? <p className="ok">{tt('受け付けました。研修事務局から LMS 内で返信します。', 'Received. The training office will reply inside the LMS.')}</p> : <>
           <textarea rows={3} value={msg} onChange={e => setMsg(e.target.value)} />
-          <button disabled={!msg.trim()} onClick={() => { actions.notifyUser('O01', x('問い合わせが届きました', 'New support request'), '#/notifications'); setSent(true); }}>{tt('送信', 'Send')}</button></>}
+          <button disabled={!msg.trim()} onClick={() => { actions.notifyUser('A01', x('問い合わせが届きました', 'New support request'), '#/notifications'); setSent(true); }}>{tt('送信', 'Send')}</button></>}
       </Card>
     </div>
   );

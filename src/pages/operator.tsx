@@ -19,7 +19,8 @@ export function OpsProgress() {
   const [due, setDue] = useState(7);
   const [done, setDone] = useState('');
 
-  const all = learners(s, cohort);
+  const meU = userById(s, s.sessionUserId);
+  const all = learners(s, cohort).filter(u => meU?.role !== 'instructor' || s.instructorOf[u.id] === meU.id);
   const item = s.items.find(i => i.id === itemId)!;
   const summary = useMemo(() => s.items.map(i => {
     const c: Record<Bucket, number> = { done: 0, awaiting: 0, overdue: 0, in_time: 0, not_open: 0 };

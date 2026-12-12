@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { useT } from '../i18n';
-import { addDays, bestAttempt, bucketOf, cohortOf, completedCount, elapsedDay, fmtDate, fmtDateTime, fmtTime, latest, userById } from '../logic';
-import { Badge, Bar, BucketBadge, Card, Empty, GradeBadge, HtmlEmbed, Modal, PageHead, Stat, VideoPlayer } from '../components/ui';
+import { addDays, bestAttempt, bucketOf, cohortOf, completedCount, fmtDate, fmtDateTime, fmtTime, latest, userById } from '../logic';
+import { Badge, BucketBadge, Card, Empty, GradeBadge, HtmlEmbed, Modal, PageHead, Stat, VideoPlayer } from '../components/ui';
 import { CATALOG, STATUS_LABEL } from '../content/curriculum';
 import { DemoNote } from '../components/demo';
 import { Icon } from '../components/icons';
@@ -10,114 +10,10 @@ import { DRILL } from '../seed';
 import { BookmarkButton } from './ext-learner';
 import type { ContentElement, FeedbackKind, Item } from '../types';
 
-export function Home() {
-  const { state: s } = useStore();
-  const { t, L, tt, lang } = useT();
-  const uid = s.sessionUserId;
-  const me = userById(s, uid)!;
-  const c = cohortOf(s, uid);
-  const day = c ? elapsedDay(c, s.today) : 0;
-  const done = completedCount(s, uid);
-  const next = s.items.find(i => s.progress[uid]?.[i.id]?.status !== 'done');
-  const extras = s.extras.filter(x => x.userId === uid);
-  const notes = s.notifications.filter(n => n.userId === uid).slice(0, 4);
-  const best = bestAttempt(s.attempts.filter(a => a.userId === uid));
-  // to-do list: overdue first, then extra learning, returned reports, and items due within 7 days
-  type Todo = { tag: string; text: string; when: string; href: string; tone: string; k: number };
-  const todos: Todo[] = [];
-  s.items.forEach(i => {
-    const b = bucketOf(s, uid, i);
-    const due = c ? addDays(c.start, i.standardDay - 1) : '';
-    const left = c ? Math.round((Date.parse(due) - Date.parse(s.today)) / 86_400_000) : 99;
-    if (b.bucket === 'overdue') todos.push({ tag: tt('遅れ', 'Late'), text: L(i.title), when: tt(`${b.overdueDays}日超過`, `${b.overdueDays}d over`), href: itemLink(i), tone: 'late', k: -b.overdueDays });
-    else if (b.bucket === 'in_time' && left <= 7) todos.push({ tag: tt('もうすぐ', 'Soon'), text: L(i.title), when: left <= 0 ? tt('今日まで', 'due today') : tt(`あと${left}日`, `in ${left}d`), href: itemLink(i), tone: 'soon', k: 100 + left });
-  });
-  extras.filter(x => x.status === 'assigned').forEach(x => todos.push({ tag: tt('追加学習', 'Extra'), text: L(x.title), when: fmtDate(x.due, lang), href: `#/extra/${x.id}`, tone: 'extra', k: 50 }));
-  s.submissions.filter(x => x.userId === uid && x.review.status === 'returned' && !s.submissions.some(y => y.userId === uid && y.revision > x.revision))
-    .forEach(x => todos.push({ tag: tt('差し戻し', 'Returned'), text: tt(`報告書 ${x.id} を直して再提出`, `Fix and resubmit ${x.id}`), when: '', href: '#/assignment/F1-P01', tone: 'late', k: -1000 }));
-  todos.sort((a, b) => a.k - b.k);
-  const subjects: { name: string; done: number; total: number; over: number }[] = [];
-  s.items.forEach(i => {
-    const m = s.materials.find(x => x.id === i.materialId);
-    const name = L(m?.subject);
-    let g = subjects.find(x => x.name === name);
-    if (!g) { g = { name, done: 0, total: 0, over: 0 }; subjects.push(g); }
-    g.total++;
-    const b = bucketOf(s, uid, i);
-    if (b.bucket === 'done') g.done++;
-    if (b.bucket === 'overdue') g.over++;
-  });
-
-  return (
-    <div className="stack">
-      <div className="hero small">
-        <div>
-          <p className="eyebrow">{L(c?.name)}</p>
-          <h1>{t('home.hello', { name: L(me.name) })}</h1>
-          <p className="muted">{day > 0 ? t('home.day', { day }) : t('home.notOpen', { date: fmtDate(c?.start, lang) })}</p>
-        </div>
-      </div>
-      <div className="grid3">
-        <Stat label={t('home.progress')} value={`${Math.round((done / s.items.length) * 100)}%`} sub={<><Bar value={done} max={s.items.length} /> {done} / {s.items.length}</>} />
-        <Stat label={t('home.best')} value={best ? `${best.score}` : '—'} sub={t('home.passLine')} />
-        <Stat label={t('home.extras')} value={extras.filter(x => x.status === 'assigned').length} sub={t('home.extrasSub')} />
-      </div>
-
-      {extras.filter(x => x.status === 'assigned').map(x => (
-        <a key={x.id} className="callout warn" href={`#/extra/${x.id}`}>
-          <b>{t('home.extraAssigned')}</b> {L(x.title)} <span className="muted">— {t('common.due')} {fmtDate(x.due, lang)}</span> <span className="go">→</span>
-        </a>
-      ))}
-
-      {next && <NextCard item={next} />}
-
-      <Card title={tt('やること', 'To do')} actions={<span className="muted small">{tt('期限が近い順', 'By urgency')}</span>}>
-        {todos.length ? <ul className="todo">{todos.slice(0, 6).map((x, i) => (
-          <li key={i} className={x.tone}><a href={x.href}><span className="todo-tag">{x.tag}</span><span className="grow">{x.text}</span><span className="muted small nowrap">{x.when}</span></a></li>
-        ))}</ul> : <Empty>{tt('今やることはありません。', 'Nothing to do right now.')}</Empty>}
-      </Card>
-
-      <div className="grid2">
-        <Card title={tt('科目ごとの進み具合', 'Progress by subject')} actions={<a href="#/course" className="small">{tt('すべての章', 'All chapters')} →</a>}>
-          <ul className="list compact subj-prog">
-            {subjects.map(g => (
-              <li key={g.name}>
-                <span className="sp-name">{g.name}</span>
-                <span className="sp-bar"><Bar value={g.done} max={g.total} /></span>
-                <span className="muted small num">{g.done}/{g.total}</span>
-                {g.over > 0 && <Badge tone="red">{tt(`遅れ ${g.over}`, `${g.over} late`)}</Badge>}
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card title={t('nav.notifications')} actions={<a href="#/notifications">{t('common.all')}</a>}>
-          {notes.length ? <ul className="list">{notes.map(n => <li key={n.id}><a href={n.link}>{!n.read && <span className="dot" />}{L(n.text)}</a><span className="muted small">{fmtDateTime(n.at, lang)}</span></li>)}</ul> : <Empty>{t('common.none')}</Empty>}
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-function itemLink(i: Item) {
+export function itemLink(i: Item) {
   if (i.kind === 'test') return `#/test/${i.refId}`;
   if (i.kind === 'assignment') return `#/assignment/${i.refId}`;
   return `#/learn/${i.materialId}/${i.chapterId}`;
-}
-
-function NextCard({ item }: { item: Item }) {
-  const { state: s } = useStore();
-  const { t, L } = useT();
-  const mat = s.materials.find(m => m.id === item.materialId);
-  return (
-    <a className="next" href={itemLink(item)}>
-      <div>
-        <p className="eyebrow">{t('home.next')}</p>
-        <h2>{L(item.title)}</h2>
-        <p className="muted">{L(mat?.subject)} / {L(mat?.title)}</p>
-      </div>
-      <span className="btn">{s.progress[s.sessionUserId]?.[item.id]?.status === 'not_started' ? t('home.start') : t('home.resume')}</span>
-    </a>
-  );
 }
 
 export function Course() {

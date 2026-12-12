@@ -9,14 +9,13 @@ import type { L, Role } from '../types';
 
 /** Which demo persona opens a screen for each role. */
 export const ROLE_PERSONA: Record<Role, string> = {
-  learner: 'L001', instructor: 'T01', developer: 'D01', operator: 'O01', admin: 'A01', sales: 'S01', executive: 'E01',
+  learner: 'L001', instructor: 'T01', developer: 'D01', admin: 'A01', sales: 'S01', executive: 'E01',
 };
 
 export const ROLE_NAME: Record<Role, L> = {
   learner: { ja: '受講生', en: 'Learner' },
   instructor: { ja: '講師', en: 'Instructor' },
   developer: { ja: '教材開発', en: 'Content developer' },
-  operator: { ja: '研修運用', en: 'Training operations' },
   admin: { ja: 'システム管理', en: 'System admin' },
   sales: { ja: '営業・キャリア支援', en: 'Sales & career' },
   executive: { ja: '経営', en: 'Executive' },
@@ -33,24 +32,23 @@ function useEnter() {
 // ================================================================ welcome
 
 const CAST: { id: string; href: string; kanji: L; does: L }[] = [
-  { id: 'E01', href: '/overview', kanji: { ja: '経堂＝経営の座／治＝おさめる', en: 'Kyodo = seat of management / Osamu = to govern' }, does: { ja: '研修への投資を判断する執行役員。見たいのは「遅れが減ったか」「教材改訂が効いたか」の2点。', en: 'Executive deciding on training investment. Wants to know whether delays fell and whether revisions worked.' } },
+  { id: 'E01', href: '/overview', kanji: { ja: '経堂＝経営の座／治＝おさめる', en: 'Kyodo = seat of management / Osamu = to govern' }, does: { ja: '研修への投資を判断する執行役員。見たいのはお金：予算に対して実績と着地はどうか、修了・成績は計画どおりか、投資に見合っているか。', en: 'Executive deciding on training investment. Cares about money: spend and landing against budget, completion and scores against plan, and return on investment.' } },
   { id: 'L001', href: '/home', kanji: { ja: '睦月＝1月／学＝学ぶ', en: 'Mutsuki = January / Manabu = to learn' }, does: { ja: '1月生の新入社員。ネットワークの動画 03:25 がわからず演習で止まっている。質問し、報告書を出し、追加学習に取り組む。', en: 'January new hire, stuck at the exercise after the 03:25 video. Asks, submits a report, does extra learning.' } },
   { id: 'L051', href: '/home', kanji: { ja: '如月＝2月／芽衣＝芽吹く', en: 'Kisaragi = February / Mei = sprouting' }, does: { ja: '2月生の中途入社。改訂後の教材 v2 で学ぶ。1月生と同じ「開講7日目」で比べられる。', en: 'February mid-career hire on revised v2 — compared with January at the same day 7.' } },
-  { id: 'T01', href: '/reviews', kanji: { ja: '師岡＝師（先生）／教＝教える', en: 'Morooka = teacher / Kyo = to teach' }, does: { ja: 'F1 の担当講師（L001–L025）。AIの下見を参考に報告書を承認・差し戻し、質問を教材開発へ回す。', en: 'F1 instructor for L001–L025. Approves or returns reports with the AI pre-check and forwards questions.' } },
+  { id: 'T01', href: '/reviews', kanji: { ja: '師岡＝師（先生）／教＝教える', en: 'Morooka = teacher / Kyo = to teach' }, does: { ja: 'F1 の担当講師（L001–L025）。承認待ちと遅れのアラートを毎朝見て、報告書を承認・差し戻し、遅れている人に追加学習を出し、質問を教材開発へ回す。', en: 'F1 instructor for L001–L025. Checks reviews and delay alerts each morning, approves or returns reports, assigns extra learning and forwards questions.' } },
   { id: 'T05', href: '/progress', kanji: { ja: '余所＝よそ／遠＝遠い', en: 'Yoso = elsewhere / Toru = far' }, does: { ja: 'F1 を担当していない講師。F1 の受講生の記録は見えない（権限の確認用）。', en: 'Teaches other trainings, so cannot see F1 learners (shows access control).' } },
   { id: 'D01', href: '/requests', kanji: { ja: '作田＝作る／創＝創る', en: 'Sakuta = make / Hajime = create' }, does: { ja: '教材開発者。質問をもとにしたAIの修正案を確認し、手を入れて新しい版を公開する。', en: 'Content developer. Reviews the AI revision built from questions, edits it and publishes a new version.' } },
-  { id: 'O01', href: '/ops', kanji: { ja: '運野＝運用／回＝回す', en: 'Unno = operations / Mawaru = to run' }, does: { ja: '研修運用担当。遅れている受講生を見つけ、追加学習を一括で割り当て、CSVで報告する。', en: 'Training operations. Finds who is behind, assigns extra learning in bulk, reports by CSV.' } },
   { id: 'A01', href: '/users', kanji: { ja: '管谷＝管理／守＝守る', en: 'Sugaya = administration / Mamoru = to protect' }, does: { ja: 'システム管理者。ユーザー・権限・セキュリティ・バックアップを守る。', en: 'System admin. Guards users, permissions, security and backups.' } },
   { id: 'S01', href: '/sales', kanji: { ja: '営田＝営業／結＝結ぶ', en: 'Eida = sales / Yui = to connect' }, does: { ja: '営業・キャリアアドバイザー。担当組織の研修履歴を、社内用と顧客向けに分けて出す。', en: 'Sales and career adviser. Produces training records for their accounts, internal and client-facing.' } },
 ];
 
 const STORY: { date: string; who: string; text: L }[] = [
-  { date: '2027-01-05', who: 'O01', text: { ja: 'F1 1月生 50名が開講。全7科目・13項目、教材は v1。', en: 'F1 January cohort (50) starts: 7 subjects, 13 items, content v1.' } },
+  { date: '2027-01-05', who: 'T01', text: { ja: 'F1 1月生 50名が開講。全7科目・13項目、教材は v1。', en: 'F1 January cohort (50) starts: 7 subjects, 13 items, content v1.' } },
   { date: '2027-01-20', who: 'L001', text: { ja: '睦月さんが動画 03:25 でつまずく。1月生の2割近くが同じ箇所で止まっている。', en: 'Mutsuki gets stuck at 03:25. Nearly a fifth of the cohort stalls at the same spot.' } },
   { date: '2027-02-01', who: 'L001', text: { ja: '【今日】質問を送り、テストを受け、報告書PDFを提出。AIが下見して評価（S〜E）をつける。', en: '[Today] Asks a question, takes the test, submits a report PDF. AI pre-checks and grades it (S–E).' } },
   { date: '2027-02-01', who: 'T01', text: { ja: '師岡講師が差し戻し → 再提出を承認。質問は教材開発へ回す。', en: 'Morooka returns the report, then approves the resubmission and forwards the question.' } },
   { date: '2027-02-01', who: 'D01', text: { ja: '作田さんがAIの修正案を直して v2 を公開。質問した本人に「反映しました」と届く。', en: 'Sakuta edits the AI proposal and publishes v2. The learner who asked is notified.' } },
-  { date: '2027-02-01', who: 'O01', text: { ja: '運野さんが遅れている8名に追加学習を割り当てる。講師確認待ちは遅れに数えない。', en: 'Unno assigns extra learning to the 8 who are behind. Waiting for review does not count as delay.' } },
+  { date: '2027-02-01', who: 'T01', text: { ja: '師岡講師が、担当で遅れている受講生に追加学習を割り当てる。講師確認待ちは遅れに数えない。', en: 'Morooka assigns extra learning to their learners who are behind. Waiting for review does not count as delay.' } },
   { date: '2027-02-08', who: 'L051', text: { ja: 'F1 2月生 50名が開講。最初から v2 で学ぶ。', en: 'February cohort (50) starts directly on v2.' } },
   { date: '2027-02-15', who: 'E01', text: { ja: '2月生の7日目。経堂さんが1月生の7日目と比べ、改訂の効果を確かめる。', en: 'Day 7 for February. Kyodo compares it with January\'s day 7 to see whether the revision worked.' } },
 ];

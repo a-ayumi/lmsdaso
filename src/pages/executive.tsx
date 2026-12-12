@@ -127,7 +127,7 @@ export function Kpi() {
             <thead><tr><th>{tt('講師', 'Instructor')}</th><th className="num">{tt('件数', 'Waiting')}</th><th className="num">{tt('最長の待ち', 'Oldest')}</th></tr></thead>
             <tbody>{backlog.map(r => <tr key={r.u.id}><td>{L(r.u.name)} <span className="muted small">{L(r.u.groupLabel)}</span></td><td className="num">{r.n}</td><td className={`num ${r.oldest >= 2 ? 'warn-text' : ''}`}>{tt(`${r.oldest}日`, `${r.oldest}d`)}</td></tr>)}</tbody>
           </table> : <Empty>{tt('確認待ちはありません。', 'Nothing waiting.')}</Empty>}
-          <p className="muted small">{tt('目安：提出から2日以内に確認（仮置き）。待ちが長い講師には運用担当が声をかけます。', 'Target: review within 2 days of submission (placeholder). Operations follows up on long waits.')}</p>
+          <p className="muted small">{tt('目安：提出から2日以内に確認（仮置き）。待ちが長い講師には研修事務局が声をかけます。', 'Target: review within 2 days of submission (placeholder). Operations follows up on long waits.')}</p>
         </Card>
       </div>
 

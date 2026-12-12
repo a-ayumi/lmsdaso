@@ -335,7 +335,7 @@ export function Users() {
   const [moves, setMoves] = useKV<{ id: string; type: string; to: string }[]>('moves', [{ id: 'L041', type: tt('異動', 'Transfer'), to: tt('アプリ開発部', 'App Development') }]);
   const [bulk, setBulk] = useState(false);
   const rows = s.users.filter(u => !q || `${u.id} ${L(u.name)} ${L(u.title)}`.toLowerCase().includes(q.toLowerCase())).slice(0, 30);
-  const roleName: Record<Role, string> = { learner: tt('受講生', 'Learner'), instructor: tt('講師', 'Instructor'), developer: tt('教材開発', 'Content'), operator: tt('研修運用', 'Operations'), admin: tt('システム管理', 'Admin'), sales: tt('営業・CA', 'Sales'), executive: tt('経営', 'Executive') };
+  const roleName: Record<Role, string> = { learner: tt('受講生', 'Learner'), instructor: tt('講師', 'Instructor'), developer: tt('教材開発', 'Content'), admin: tt('システム管理', 'Admin'), sales: tt('営業・CA', 'Sales'), executive: tt('経営', 'Executive') };
   return (
     <div className="stack">
       <PageHead title={tt('ユーザー・グループ', 'Users & groups')} route="/users" />

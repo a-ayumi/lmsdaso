@@ -5,7 +5,11 @@ import { fmtDate, userById } from './logic';
 import { DEMO_LATER, MAIN_LEARNER } from './seed';
 import type { L, Role, State } from './types';
 import { Icon, type IconName } from './components/icons';
-import { AssignmentPage, Course, ExtraPage, History, Home, Learn, TestPage } from './pages/learner';
+import { AssignmentPage, Course, ExtraPage, History, Learn, TestPage } from './pages/learner';
+import { Growth, Home, PathPage } from './pages/hub-learner';
+import { Board, DraftReview, Grades, LearnerDetail, TeachHome } from './pages/hub-staff';
+import { Finance } from './pages/hub-exec';
+import { Accounts, Proposal } from './pages/hub-sales';
 import { InstructorProgress, Questions, Reviews } from './pages/instructor';
 import { Editor, Requests } from './pages/developer';
 import { Audit, Extras, OpsProgress } from './pages/operator';
@@ -27,7 +31,7 @@ function useHash() {
   return h.replace(/^#/, '') || '';
 }
 
-const PERSONAS = ['E01', MAIN_LEARNER, 'L051', 'T01', 'T05', 'D01', 'O01', 'A01', 'S01'];
+const PERSONAS = ['E01', MAIN_LEARNER, 'L051', 'T01', 'T05', 'D01', 'A01', 'S01'];
 
 interface Page { href: string; label: L; match?: RegExp }
 interface Section { label: L; icon: IconName; pages: Page[] }
@@ -38,52 +42,46 @@ const sec = (ja: string, en: string, icon: IconName, pages: Page[]): Section => 
 const NAV: Record<Role, Section[]> = {
   learner: [
     sec('ホーム', 'Home', 'home', [pg('/home', 'ホーム', 'Home'), pg('/mypage', 'マイページ', 'My page'), pg('/notifications', '通知', 'Notifications')]),
-    sec('学習', 'Learn', 'book', [pg('/course', '研修・教材', 'Courses', /^\/(learn|extra)/), pg('/plan', '学習計画', 'Study plan'), pg('/review', '復習', 'Review'), pg('/calendar', 'カレンダー', 'Calendar'), pg('/live', 'ライブ', 'Live')]),
-    sec('テスト・課題', 'Tests & assignments', 'test', [pg('/test/F1-T01', 'テスト', 'Test'), pg('/assignment/F1-P01', '課題', 'Assignment'), pg('/history', '学習履歴', 'History')]),
+    sec('カリキュラム・計画', 'Curriculum & plan', 'book', [pg('/course', 'カリキュラム', 'Curriculum', /^\/(learn|extra|test|assignment)/), pg('/path', 'ラーニングパス', 'Learning path'), pg('/plan', '学習計画（AI）', 'Study plan (AI)'), pg('/calendar', 'スケジュール', 'Schedule'), pg('/review', '復習', 'Review'), pg('/live', 'ライブ', 'Live')]),
+    sec('成績・成長', 'Scores & growth', 'award', [pg('/growth', '成績・進捗の予実', 'Plan vs actual'), pg('/history', '学習履歴', 'History'), pg('/career', 'キャリア・スキル', 'Career & skills'), pg('/qualifications', '資格', 'Certifications'), pg('/portfolio', 'ポートフォリオ', 'Portfolio'), pg('/quest', 'クエスト', 'Quests')]),
     sec('AIで練習', 'Practice with AI', 'cpu', [pg('/tutor', 'AIチューター', 'AI tutor'), pg('/roleplay', 'ロールプレイ', 'Role-play'), pg('/lab', '演習ラボ', 'Labs')]),
-    sec('成長・キャリア', 'Growth & career', 'award', [pg('/career', 'キャリア・スキル', 'Career & skills'), pg('/qualifications', '資格', 'Certifications'), pg('/portfolio', 'ポートフォリオ', 'Portfolio'), pg('/quest', 'クエスト', 'Quests')]),
     sec('研修・仲間', 'Trainings & peers', 'users', [pg('/trainings', '研修を探す', 'Find trainings'), pg('/community', 'コミュニティ', 'Community')]),
   ],
   instructor: [
-    sec('承認・質問', 'Reviews & questions', 'check', [pg('/reviews', '承認待ち', 'Reviews'), pg('/questions', '質問', 'Questions')]),
-    sec('受講生', 'Learners', 'users', [pg('/progress', '進捗', 'Progress'), pg('/attendance', '出欠・振替', 'Attendance'), pg('/exceptions', '受験の例外', 'Test exceptions')]),
-    sec('授業', 'Classes', 'video', [pg('/live', 'ライブ', 'Live'), pg('/calendar', 'カレンダー', 'Calendar'), pg('/course', '教材を見る', 'Content', /^\/learn/)]),
+    sec('ホーム', 'Home', 'home', [pg('/teach', 'ホーム', 'Home'), pg('/reviews', '承認待ち', 'Reviews'), pg('/questions', '質問・声', 'Questions')]),
+    sec('受講生', 'Learners', 'users', [pg('/grades', '成績・進捗', 'Scores & progress', /^\/learner\//), pg('/progress', '進捗マトリクス', 'Matrix'), pg('/ops', '遅れ・追加学習', 'Delays & extra'), pg('/extras', '追加学習の状況', 'Extra learning'), pg('/attendance', '出欠・振替', 'Attendance'), pg('/exceptions', '受験の例外', 'Test exceptions')]),
+    sec('教材', 'Content', 'book', [pg('/draft-review', '開発中のレビュー', 'Draft review'), pg('/course', '教材を見る', 'Content', /^\/learn/), pg('/surveys', 'アンケート', 'Surveys')]),
+    sec('授業', 'Classes', 'video', [pg('/live', 'ライブ', 'Live'), pg('/calendar', 'カレンダー', 'Calendar')]),
   ],
   developer: [
-    sec('改善', 'Improve', 'send', [pg('/requests', '修正依頼', 'Requests'), pg('/content-analytics', '品質分析', 'Quality')]),
-    sec('制作', 'Create', 'edit', [pg('/editor/MAT-000123', '教材編集', 'Editor'), pg('/authoring', '教材の管理', 'Content mgmt'), pg('/bank', '問題バンク', 'Question bank'), pg('/course', 'プレビュー', 'Preview', /^\/learn/)]),
-  ],
-  operator: [
-    sec('進捗', 'Progress', 'chart', [pg('/ops', '進捗・滞留', 'Progress'), pg('/extras', '追加学習', 'Extra learning')]),
-    sec('募集・開講', 'Recruiting & cohorts', 'briefcase', [pg('/applications', '応募・承認', 'Applications'), pg('/cohorts', '開講回', 'Cohorts'), pg('/calendar', 'カレンダー', 'Calendar')]),
-    sec('集計・発信', 'Reports & news', 'file', [pg('/surveys', 'アンケート', 'Surveys'), pg('/reports', 'レポート', 'Reports'), pg('/articles', 'お知らせ・記事', 'Articles')]),
-    sec('操作履歴', 'Audit log', 'log', [pg('/audit', '操作履歴', 'Audit log')]),
+    sec('制作・レビュー', 'Production', 'edit', [pg('/board', '進捗ボード', 'Board'), pg('/editor/MAT-000123', '教材編集', 'Editor'), pg('/authoring', '教材の管理', 'Content mgmt'), pg('/bank', '問題バンク', 'Question bank')]),
+    sec('改善', 'Improve', 'send', [pg('/requests', '修正依頼', 'Requests'), pg('/grades', '成績・進捗（匿名）', 'Scores (anonymous)'), pg('/content-analytics', '品質分析', 'Quality'), pg('/course', 'プレビュー', 'Preview', /^\/learn/)]),
   ],
   admin: [
     sec('ユーザー・権限', 'Users & roles', 'users', [pg('/users', 'ユーザー・グループ', 'Users & groups'), pg('/roles', '役割と権限', 'Roles')]),
+    sec('募集・開講', 'Recruiting & cohorts', 'briefcase', [pg('/applications', '応募・承認', 'Applications'), pg('/cohorts', '開講回', 'Cohorts'), pg('/articles', 'お知らせ・記事', 'Articles'), pg('/reports', 'レポート', 'Reports')]),
     sec('安全・運用', 'Security & ops', 'shield', [pg('/security', 'セキュリティ', 'Security'), pg('/backup', 'バックアップ', 'Backup'), pg('/audit', '操作履歴', 'Audit log')]),
     sec('通知・連携', 'Notifications & integrations', 'link', [pg('/notify-admin', '通知の管理', 'Notifications'), pg('/integrations', '連携・移行', 'Integrations')]),
   ],
-  sales: [sec('研修履歴', 'Training records', 'briefcase', [pg('/sales', '研修履歴レポート', 'Training reports')])],
+  sales: [sec('担当・提案', 'Accounts & proposals', 'briefcase', [pg('/accounts', '担当の受講生', 'My accounts', /^\/proposal\//), pg('/sales', '研修履歴レポート', 'Training reports')])],
   executive: [
     sec('概要', 'Overview', 'home', [pg('/overview', '概要', 'Overview')]),
-    sec('数字で見る', 'Numbers', 'chart', [pg('/kpi', 'KPI', 'KPI'), pg('/reports', 'レポート', 'Reports')]),
+    sec('お金と成果', 'Money & results', 'yen', [pg('/finance', '予実と着地', 'Plan vs actual'), pg('/kpi', '改訂の効果', 'Revision effect'), pg('/reports', 'レポート', 'Reports')]),
     sec('今後の進め方', 'Next steps', 'map', [pg('/roadmap', '今後の進め方', 'Next steps')]),
   ],
 };
 const hit = (p: Page, path: string) => path.startsWith(p.href) || !!p.match?.test(path);
 
-const HOME: Record<Role, string> = { learner: '/home', instructor: '/reviews', developer: '/requests', operator: '/ops', admin: '/users', sales: '/sales', executive: '/overview' };
+const HOME: Record<Role, string> = { learner: '/home', instructor: '/teach', developer: '/board', admin: '/users', sales: '/accounts', executive: '/overview' };
 
 const COMMON = 'welcome|catalog|architecture|cost|roadmap|help|search|settings|login|notifications';
 const ALLOWED: Record<Role, RegExp> = {
-  learner: /^\/(home|mypage|course|learn|test|assignment|extra|history|plan|review|career|qualifications|trainings|calendar|live|tutor|roleplay|lab|quest|community|portfolio)/,
-  instructor: /^\/(reviews|questions|progress|attendance|exceptions|course|learn|calendar|live)/,
-  developer: /^\/(requests|editor|course|learn|authoring|bank|content-analytics)/,
-  operator: /^\/(ops|extras|audit|applications|cohorts|surveys|reports|articles|calendar)/,
-  admin: /^\/(users|roles|security|backup|notify-admin|integrations|audit)/,
-  sales: /^\/(sales)/,
-  executive: /^\/(overview|kpi|reports)/,
+  learner: /^\/(home|mypage|course|learn|test|assignment|extra|history|plan|path|growth|review|career|qualifications|trainings|calendar|live|tutor|roleplay|lab|quest|community|portfolio)/,
+  instructor: /^\/(teach|reviews|questions|grades|learner\/|progress|ops|extras|attendance|exceptions|draft-review|course|learn|surveys|calendar|live)/,
+  developer: /^\/(board|requests|editor|grades|course|learn|authoring|bank|content-analytics)/,
+  admin: /^\/(users|roles|applications|cohorts|articles|reports|security|backup|notify-admin|integrations|audit|calendar)/,
+  sales: /^\/(accounts|proposal|sales)/,
+  executive: /^\/(overview|finance|kpi|reports)/,
 };
 const allowed = (role: Role, path: string) => new RegExp(`^/(${COMMON})`).test(path) || ALLOWED[role].test(path);
 const INFO = /^\/(welcome|architecture|cost|catalog)/;
@@ -94,20 +92,24 @@ interface Step { user: string; href: string; key: Key; done?: (s: State) => bool
 const subs = (s: State) => s.submissions.filter(x => x.userId === MAIN_LEARNER);
 const STEPS: Step[] = [
   { user: 'E01', href: '/overview', key: 'tour.1' },
+  { user: 'E01', href: '/finance', key: 'tour.17' },
   { user: MAIN_LEARNER, href: '/home', key: 'tour.2' },
   { user: MAIN_LEARNER, href: '/learn/MAT-000123/ch1', key: 'tour.3', done: s => s.feedback.some(f => f.userId === MAIN_LEARNER && f.kind === 'question') },
   { user: MAIN_LEARNER, href: '/test/F1-T01', key: 'tour.4', done: s => s.attempts.some(a => a.userId === MAIN_LEARNER && a.status === 'submitted') },
   { user: MAIN_LEARNER, href: '/assignment/F1-P01', key: 'tour.5', done: s => subs(s).some(x => x.ai.status !== 'running') },
+  { user: 'T01', href: '/teach', key: 'tour.18' },
   { user: 'T01', href: '/reviews', key: 'tour.6', done: s => subs(s).some(x => x.review.status === 'returned') },
   { user: MAIN_LEARNER, href: '/assignment/F1-P01', key: 'tour.7', done: s => subs(s).some(x => x.revision >= 2) },
   { user: 'T01', href: '/reviews', key: 'tour.8', done: s => subs(s).some(x => x.review.status === 'approved') },
   { user: 'T01', href: '/questions', key: 'tour.9', done: s => s.feedback.some(f => f.userId === MAIN_LEARNER && (f.status === 'forwarded' || f.status === 'reflected')) },
   { user: 'D01', href: '/requests', key: 'tour.10', done: s => s.materials.some(m => m.versions.length > 1) },
+  { user: 'D01', href: '/board', key: 'tour.19' },
   { user: MAIN_LEARNER, href: '/notifications', key: 'tour.11' },
-  { user: 'O01', href: '/ops', key: 'tour.12', done: s => s.extras.some(x => x.userId === MAIN_LEARNER) },
+  { user: 'T01', href: '/ops', key: 'tour.12', done: s => s.extras.some(x => x.userId === MAIN_LEARNER) },
   { user: MAIN_LEARNER, href: '/home', key: 'tour.13', done: s => s.extras.some(x => x.userId === MAIN_LEARNER && x.status === 'done') },
-  { user: 'O01', href: '/extras', key: 'tour.14', done: s => !!s.demoDone.csv },
+  { user: 'T01', href: '/extras', key: 'tour.14', done: s => !!s.demoDone.csv },
   { user: 'E01', href: '/kpi', key: 'tour.15', done: s => s.today === DEMO_LATER },
+  { user: 'S01', href: '/accounts', key: 'tour.20' },
   { user: 'T05', href: '/progress', key: 'tour.16' },
 ];
 
@@ -195,7 +197,9 @@ export default function App() {
     const r: Record<string, () => ReactNode> = {
       welcome: () => <Welcome onStartTour={() => { startTour(); location.hash = '#/overview'; actions.switchUser('E01'); }} />,
       architecture: () => <Architecture />, cost: () => <Cost />, catalog: () => <Catalog />,
-      home: () => <Home />, course: () => <Course />, learn: () => <Learn materialId={parts[1]} chapterId={parts[2]} />,
+      home: () => <Home />, path: () => <PathPage />, growth: () => <Growth />,
+      teach: () => <TeachHome />, grades: () => <Grades />, learner: () => <LearnerDetail id={parts[1]} />, board: () => <Board />, 'draft-review': () => <DraftReview />,
+      finance: () => <Finance />, accounts: () => <Accounts />, proposal: () => <Proposal id={parts[1]} />, course: () => <Course />, learn: () => <Learn materialId={parts[1]} chapterId={parts[2]} />,
       test: () => <TestPage testId={parts[1]} />, assignment: () => <AssignmentPage assignmentId={parts[1]} />,
       extra: () => <ExtraPage id={parts[1]} />, history: () => <History />, notifications: () => <Notifications />,
       reviews: () => <Reviews />, questions: () => <Questions />, progress: () => <InstructorProgress />,

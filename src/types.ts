@@ -2,7 +2,7 @@ export type Lang = 'ja' | 'en';
 /** Bilingual text. Other languages can be added as extra keys later. */
 export type L = { ja: string; en: string };
 
-export type Role = 'learner' | 'instructor' | 'developer' | 'operator' | 'admin' | 'sales' | 'executive';
+export type Role = 'learner' | 'instructor' | 'developer' | 'admin' | 'sales' | 'executive';
 
 export interface User {
   id: string;
