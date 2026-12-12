@@ -3,12 +3,11 @@ import { useStore } from '../store';
 import { useT } from '../i18n';
 import { addDays, bestAttempt, bucketOf, cohortOf, fmtDate, fmtDateTime, fmtTime, latest, userById } from '../logic';
 import { Badge, BucketBadge, Card, Empty, GradeBadge, HtmlEmbed, Modal, Stat, VideoPlayer } from '../components/ui';
-import { CATALOG } from '../content/curriculum';
 import { DemoNote } from '../components/demo';
 import { Icon } from '../components/icons';
 import { DRILL } from '../seed';
 import { BookmarkButton } from './ext-learner';
-import { Crumbs } from './hub-curri';
+import { Crumbs, subjectNoOfMaterial, subjectNoOfRef } from './hub-curri';
 import type { ContentElement, FeedbackKind, Item } from '../types';
 
 export function itemLink(i: Item) {
@@ -42,7 +41,7 @@ export function Learn({ materialId, chapterId }: { materialId: string; chapterId
   return (
     <div className="learn">
       <div className="stack">
-        <Crumbs trainingId="F1" subjectNo={CATALOG[0].subjects.findIndex(x => x.name.ja === m.subject.ja) + 1 || undefined} />
+        <Crumbs trainingId="F1" subjectNo={subjectNoOfMaterial(s, m.id)} />
         <div className="row between gap wrap"><h1>{L(ch.title)}</h1>{isLearner && <BookmarkButton materialId={m.id} chapterId={ch.id} />}</div>
         <p className="muted small">{m.id} / v{v.version} / {t('learn.published')} {fmtDate(v.publishedAt, lang)}</p>
         {v.version > 1 && <div className="callout info">{t('learn.revised', { v: v.version, note: L(v.note) })}{p?.status === 'done' && p.version && p.version < v.version && <> {t('learn.keptDone', { v: p.version })}</>}</div>}
@@ -65,7 +64,8 @@ export function Learn({ materialId, chapterId }: { materialId: string; chapterId
         )}
         <div className="row between">
           {prev ? <a href={`#/learn/${m.id}/${prev.id}`}>← {L(prev.title)}</a> : <span />}
-          {next && <a href={`#/learn/${m.id}/${next.id}`}>{L(next.title)} →</a>}
+          {subjectNoOfMaterial(s, m.id) && <a href={`#/subject/F1/${subjectNoOfMaterial(s, m.id)}`}>{tt('科目に戻る', 'Back to subject')}：{L(m.subject)}</a>}
+          {next ? <a href={`#/learn/${m.id}/${next.id}`}>{L(next.title)} →</a> : <span />}
         </div>
       </div>
       <aside className="side">
@@ -189,6 +189,7 @@ export function TestPage({ testId }: { testId: string }) {
 
   return (
     <div className="stack narrow">
+      <Crumbs trainingId="F1" subjectNo={subjectNoOfRef(s, test.id)} />
       <h1>{L(test.title)}</h1>
       <div className="grid3">
         <Stat label={t('test.pass')} value={`${test.passScore}`} sub={t('test.points')} />
@@ -323,6 +324,7 @@ export function AssignmentPage({ assignmentId }: { assignmentId: string }) {
   return (
     <div className="stack narrow">
       <nav className="crumbs"><a href="#/learn/MAT-000123/ch2">{t('as.back')}</a></nav>
+      <Crumbs trainingId="F1" subjectNo={subjectNoOfRef(s, assignmentId)} />
       <h1>{t('as.title')} <span className="muted small">F1-P01</span></h1>
       <p>{t('as.lead')}</p>
       <ul className="small muted"><li>{t('as.rule1')}</li><li>{t('as.rule2')}</li><li>{t('as.rule3')}</li></ul>
@@ -392,6 +394,7 @@ export function ExtraPage({ id }: { id: string }) {
   if (!x) return <Empty>{t('common.notFound')}</Empty>;
   return (
     <div className="stack narrow">
+      <Crumbs trainingId="F1" subjectNo={subjectNoOfMaterial(s, 'MAT-000123')} />
       <p className="eyebrow">{t('extra.eyebrow')}</p>
       <h1>{L(x.title)}</h1>
       <p className="muted">{t('common.due')} {fmtDate(x.due, lang)} / {t('extra.assignedBy', { name: L(userById(s, x.assignedBy)?.name) })}</p>

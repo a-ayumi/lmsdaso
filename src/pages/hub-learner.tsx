@@ -2,7 +2,7 @@ import { useKV, useStore } from '../store';
 import { useT } from '../i18n';
 import { addDays, bucketOf, cohortOf, fmtDate, userById } from '../logic';
 import { actualBy, bestScore, defaultPlan, lastGrade, paceOf, PATHS, percentile, plannedBy, standing, trainingState, type LearnerPlan, type Pace } from '../analytics';
-import { Crumbs, currentSubject, subjectItems } from './hub-curri';
+import { Crumbs, currentSubject, subjectItems, subjectNoOfMaterial } from './hub-curri';
 import { Badge, Bar, Card, Empty, GradeBadge, PageHead, Stat } from '../components/ui';
 import { PlanActualChart } from '../components/charts';
 import { Thread } from '../components/thread';
@@ -230,11 +230,11 @@ export function Growth() {
   const [plan] = usePlan(uid);
   const pace = paceOf(s, uid);
   const st = standing(s, uid);
-  const subjects: { name: string; done: number; total: number; plan: number }[] = [];
+  const subjects: { name: string; no: number; done: number; total: number; plan: number }[] = [];
   s.items.forEach(i => {
     const name = L(s.materials.find(x => x.id === i.materialId)?.subject);
     let g = subjects.find(x => x.name === name);
-    if (!g) { g = { name, done: 0, total: 0, plan: 0 }; subjects.push(g); }
+    if (!g) { g = { name, no: subjectNoOfMaterial(s, i.materialId) ?? 1, done: 0, total: 0, plan: 0 }; subjects.push(g); }
     g.total++;
     if (s.progress[uid]?.[i.id]?.status === 'done') g.done++;
     if (i.standardDay <= pace.day) g.plan++;
@@ -253,7 +253,7 @@ export function Growth() {
         <Card title={tt('成績', 'Scores')}><ScoreSummary uid={uid} target={plan.target} /></Card>
         <Card title={tt('科目ごとの予実', 'By subject')}>
           <table className="subj-pa"><thead><tr><th>{tt('科目', 'Subject')}</th><th className="num">{tt('計画', 'Plan')}</th><th className="num">{tt('実績', 'Actual')}</th><th>{tt('進み', 'Progress')}</th></tr></thead>
-            <tbody>{subjects.map(g => <tr key={g.name}><td>{g.name}</td><td className="num">{g.plan}</td><td className="num">{g.done}</td><td><Bar value={g.done} max={g.total} tone={g.done < g.plan ? 'warn' : 'accent'} /></td></tr>)}</tbody></table>
+            <tbody>{subjects.map(g => <tr key={g.name}><td><a href={`#/subject/F1/${g.no}`}>{g.name}</a></td><td className="num">{g.plan}</td><td className="num">{g.done}</td><td><Bar value={g.done} max={g.total} tone={g.done < g.plan ? 'warn' : 'accent'} /></td></tr>)}</tbody></table>
         </Card>
       </div>
     </div>

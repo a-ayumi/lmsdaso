@@ -83,15 +83,35 @@ export function alertsFor(s: State, uids: string[]): LearnerAlert[] {
  * Career path → learning path (one per stage) → training → subject.
  * A career path has stages; each stage's learning path is the set of trainings for it.
  */
-export interface StageDef { id: string; name: { ja: string; en: string }; role: { ja: string; en: string }; trainings: string[] }
+type LL = { ja: string; en: string };
+export interface StageDef { id: string; name: LL; role: LL; trainings: string[]; when: LL; can: LL[]; exit: LL }
 export interface PathDef { id: string; name: { ja: string; en: string }; goal: { ja: string; en: string }; stages: StageDef[] }
-const st = (id: string, ja: string, en: string, rja: string, ren: string, trainings: string[]): StageDef => ({ id, name: { ja, en }, role: { ja: rja, en: ren }, trainings });
+const WHEN: Record<string, LL> = { lv1: { ja: '入社〜2か月', en: 'Months 0–2' }, lv2: { ja: '配属後〜2年目', en: 'After placement – year 2' }, lv3: { ja: '3年目〜', en: 'Year 3 onward' } };
+const EXIT: Record<string, LL> = {
+  lv1: { ja: 'F1 修了（全項目完了・確認テスト 70 点以上）→ 配属', en: 'Finish F1 (all items, test ≥ 70) → placement' },
+  lv2: { ja: '研修の修了と、現場での担当実績（上長評価）', en: 'Trainings finished plus on-the-job record (manager review)' },
+  lv3: { ja: 'リーダー研修の修了と任命', en: 'Leader program finished and appointment' },
+};
+const CAN: Record<string, LL[]> = {
+  'infra:lv1': [{ ja: 'ネットワーク・Linux・DB の基本操作', en: 'Basic networking, Linux and DB work' }, { ja: '報告・連絡・相談', en: 'Reporting and consulting' }],
+  'infra:lv2': [{ ja: 'クラウド環境の構築と運用', en: 'Build and run cloud environments' }, { ja: '障害の一次対応', en: 'First-line incident response' }],
+  'infra:lv3': [{ ja: '基盤チームの計画と育成', en: 'Plan and grow a platform team' }],
+  'app:lv1': [{ ja: 'IT の基礎と開発環境の準備', en: 'IT basics and a dev setup' }, { ja: '報告・連絡・相談', en: 'Reporting and consulting' }],
+  'app:lv2': [{ ja: 'Python と Web で業務アプリを作る', en: 'Build business apps with Python and the web' }, { ja: 'テストとレビュー', en: 'Testing and review' }],
+  'app:lv3': [{ ja: '開発チームの設計判断と育成', en: 'Design decisions and growing a dev team' }],
+  'ai:lv1': [{ ja: 'IT の基礎とデータの扱い', en: 'IT basics and handling data' }, { ja: '報告・連絡・相談', en: 'Reporting and consulting' }],
+  'ai:lv2': [{ ja: 'クラウド上で生成AIを業務に組み込む', en: 'Put generative AI to work on the cloud' }],
+  'ai:lv3': [{ ja: '部門横断のAI活用を推進する', en: 'Drive AI use across departments' }],
+};
+let curPath = '';
+const st = (id: string, ja: string, en: string, rja: string, ren: string, trainings: string[]): StageDef => ({ id, name: { ja, en }, role: { ja: rja, en: ren }, trainings, when: WHEN[id], can: CAN[`${curPath}:${id}`] ?? [], exit: EXIT[id] });
+const P = (id: string) => { curPath = id; return id; };
 export const PATHS: PathDef[] = [
-  { id: 'infra', name: { ja: 'インフラエンジニア', en: 'Infrastructure engineer' }, goal: { ja: 'クラウド基盤チームのリーダー', en: 'Lead of a cloud platform team' },
+  { id: P('infra'), name: { ja: 'インフラエンジニア', en: 'Infrastructure engineer' }, goal: { ja: 'クラウド基盤チームのリーダー', en: 'Lead of a cloud platform team' },
     stages: [st('lv1', 'Lv1 基礎', 'Lv1 Foundations', '配属前の新人', 'New hire before placement', ['BIZ', 'F1']), st('lv2', 'Lv2 クラウド運用', 'Lv2 Cloud operations', '運用・構築の担当', 'Ops & build engineer', ['F2', 'SEC']), st('lv3', 'Lv3 リード', 'Lv3 Lead', 'チームリーダー', 'Team lead', ['LDR'])] },
-  { id: 'app', name: { ja: 'アプリ開発エンジニア', en: 'Application developer' }, goal: { ja: '業務アプリ開発のリーダー', en: 'Lead of a business-app team' },
+  { id: P('app'), name: { ja: 'アプリ開発エンジニア', en: 'Application developer' }, goal: { ja: '業務アプリ開発のリーダー', en: 'Lead of a business-app team' },
     stages: [st('lv1', 'Lv1 基礎', 'Lv1 Foundations', '配属前の新人', 'New hire before placement', ['BIZ', 'F1']), st('lv2', 'Lv2 開発', 'Lv2 Development', '開発の担当', 'Developer', ['F3', 'AI1']), st('lv3', 'Lv3 リード', 'Lv3 Lead', 'チームリーダー', 'Team lead', ['LDR'])] },
-  { id: 'ai', name: { ja: 'AI活用エンジニア', en: 'Applied-AI engineer' }, goal: { ja: '社内AI活用の推進役', en: 'Drives AI adoption in the company' },
+  { id: P('ai'), name: { ja: 'AI活用エンジニア', en: 'Applied-AI engineer' }, goal: { ja: '社内AI活用の推進役', en: 'Drives AI adoption in the company' },
     stages: [st('lv1', 'Lv1 基礎', 'Lv1 Foundations', '配属前の新人', 'New hire before placement', ['BIZ', 'F1']), st('lv2', 'Lv2 クラウドとAI', 'Lv2 Cloud & AI', 'AI活用の担当', 'AI practitioner', ['F2', 'AI1']), st('lv3', 'Lv3 リード', 'Lv3 Lead', '推進リーダー', 'Programme lead', ['LDR'])] },
 ];
 export type TrainingState = 'done' | 'now' | 'next' | 'later';

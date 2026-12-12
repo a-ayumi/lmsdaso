@@ -890,3 +890,36 @@ li.cur .subj-row { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--
   .lvl-crumbs a, .lvl-crumbs .lc-cur { padding: 2px 5px; }
   .st-head .go { display: none; }
 }
+
+/* v0.7.1 — per-level views */
+.st-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.st-head a { color: var(--ink); }
+.st-when { margin-left: auto; font-size: 12.5px; color: var(--muted); background: var(--paper); padding: 2px 8px; border-radius: 3px; }
+.st-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+.st-cols > div { display: flex; flex-direction: column; gap: 4px; }
+.st-cols p { margin: 0 0 4px; }
+.st-cols ul.plain { margin: 0 0 4px; }
+.st-go { align-self: flex-end; }
+a.st-tr { color: inherit; text-decoration: none; }
+a.st-tr:hover { border-color: var(--accent); }
+a.st-tr.now:hover { filter: brightness(1.1); }
+.lp-sum { display: flex; gap: 10px 28px; flex-wrap: wrap; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.lp-sum > div { display: flex; flex-direction: column; gap: 2px; min-width: 120px; }
+.lp-sum > div.grow { flex: 1 1 240px; }
+.lp-sum .bar { flex: 1; min-width: 120px; height: 8px; }
+.lp-sum .neg { color: var(--red); }
+ol.lp-list > li.lp-item { align-items: flex-start; }
+.lp-item .lp-title { color: var(--ink); }
+.lp-item .lp-title:hover { color: var(--accent); }
+.lp-subs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.lp-sub { font-size: 12.5px; padding: 2px 8px; border: 1px solid var(--line-2); border-radius: 3px; color: var(--ink); text-decoration: none !important; }
+.lp-sub:hover { border-color: var(--accent); color: var(--accent); }
+.lp-sub.done { background: var(--green-soft); border-color: transparent; color: var(--green); }
+.lp-sub.now { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.lp-open { align-self: center; color: var(--muted); padding: 6px; }
+.lp-item.next .lp-no { background: var(--accent-soft, var(--paper)); }
+@media (max-width: 720px) {
+  .st-cols { grid-template-columns: 1fr; }
+  .st-when { margin-left: 0; }
+  .lp-sum { gap: 10px 18px; }
+}

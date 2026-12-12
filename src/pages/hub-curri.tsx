@@ -1,7 +1,7 @@
 import { useStore } from '../store';
 import { useT } from '../i18n';
 import { addDays, bucketOf, cohortOf, fmtDate, latest, userById } from '../logic';
-import { currentStage, PATHS, trainingState, type PathDef, type StageDef, type TrainingState } from '../analytics';
+import { currentStage, paceOf, planEnd, PATHS, trainingState, type PathDef, type StageDef, type TrainingState } from '../analytics';
 import { Badge, Bar, BucketBadge, Card, Empty, PageHead } from '../components/ui';
 import { Icon } from '../components/icons';
 import { CATALOG, STATUS_LABEL, type Training } from '../content/curriculum';
@@ -28,6 +28,13 @@ export function currentSubject(s: State, uid: string): number {
   const k = f1.subjects.findIndex(sub => subjectItems(s, sub.name.ja).some(i => s.progress[uid]?.[i.id]?.status !== 'done'));
   return k < 0 ? f1.subjects.length : k + 1;
 }
+/** Subject number (1-based) in F1 for a material, or undefined. */
+export function subjectNoOfMaterial(s: State, materialId?: string): number | undefined {
+  const m = s.materials.find(x2 => x2.id === materialId);
+  const k = m ? CATALOG[0].subjects.findIndex(x2 => x2.name.ja === m.subject.ja) : -1;
+  return k < 0 ? undefined : k + 1;
+}
+export const subjectNoOfRef = (s: State, refId: string) => subjectNoOfMaterial(s, s.items.find(i => i.refId === refId)?.materialId);
 function usePath(): { path: PathDef; isLearner: boolean; uid: string } {
   const { state: s } = useStore();
   const uid = s.sessionUserId;
@@ -76,7 +83,31 @@ function f1Percent(s: State, uid: string) {
   return Math.round((s.items.filter(i => s.progress[uid]?.[i.id]?.status === 'done').length / s.items.length) * 100);
 }
 
-// ---------------------------------------------------------------- career path (plan basis lives here too)
+// ---------------------------------------------------------------- shared bits
+
+/** Where a training sits in time, as far as a learner can know it. */
+function trainingWhen(s: State, uid: string, id: string, st2: TrainingState, lang: 'ja' | 'en', tt: (ja: string, en: string) => string): string {
+  const c = cohortOf(s, uid);
+  if (id === 'F1' && c) return `${fmtDate(c.start, lang)} 〜 ${fmtDate(addDays(c.start, planEnd(s) - 1), lang)}`;
+  if (id === 'BIZ') return tt('入社後 1 週目', 'First week after joining');
+  if (st2 === 'next') return tt('配属後に申込（F1 修了が条件）', 'Apply after placement (needs F1)');
+  return tt('Lv2 の後', 'After Lv2');
+}
+const TRAINING_CAN: Record<string, L> = {
+  BIZ: x('社会人としての基本動作と報連相', 'Workplace basics and reporting'),
+  F1: x('IT の基礎を一通り自分で操作できる', 'Hands-on with the IT basics'),
+  F2: x('クラウド環境を設計・構築できる', 'Design and build cloud environments'),
+  F3: x('チームで業務アプリを作れる', 'Build business apps as a team'),
+  SEC: x('脆弱性・ログ・事故に対応できる', 'Handle vulnerabilities, logs and incidents'),
+  AI1: x('生成AIを安全に業務で使える', 'Use generative AI safely at work'),
+  LDR: x('チームを率いて育てられる', 'Lead and grow a team'),
+};
+function subjectDone(s: State, uid: string, subjectJa: string) {
+  const its = subjectItems(s, subjectJa);
+  return { total: its.length, done: its.filter(i => s.progress[uid]?.[i.id]?.status === 'done').length };
+}
+
+// ---------------------------------------------------------------- career path: years — which role, by when
 
 export function CareerPath() {
   const { state: s } = useStore();
@@ -87,7 +118,7 @@ export function CareerPath() {
   const now = currentStage(path);
   return (
     <div className="stack">
-      <PageHead title={tt('キャリアパス', 'Career path')} route="/path" lead={tt('目指す職種までを段階（Lv）に分け、段階ごとのラーニングパス（受ける研修）をつなげています。', 'The way to a target role is split into stages, each with its own learning path of trainings.')} />
+      <PageHead title={tt('キャリアパス', 'Career path')} route="/path" lead={tt('年単位の見通しです。目指す職種までを段階（Lv）に分け、各段階で「できるようになること」と受ける研修（ラーニングパス）を並べています。', 'The view in years: stages to your target role, what you can do at each, and the trainings (learning path) for it.')} />
       <Crumbs />
       <Card title={tt('目指す職種', 'Target role')}>
         <div className="path-cards">
@@ -101,15 +132,36 @@ export function CareerPath() {
         </div>
       </Card>
       <ol className="stages">
-        {path.stages.map((st2, k) => (
-          <li key={st2.id} className={st2 === now ? 'now' : k === 0 ? 'done' : ''}>
-            <a className="stage" href={`#/lpath/${st2.id}`}>
-              <span className="st-head"><b>{L(st2.name)}</b>{st2 === now && <Badge tone="blue">{tt('いまここ', 'You are here')}</Badge>}<span className="go">{tt('ラーニングパス', 'Learning path')} →</span></span>
-              <span className="muted small">{tt('この段階の役割：', 'Role at this stage: ')}{L(st2.role)}</span>
-              <span className="st-trainings">{st2.trainings.map(id => { const tr = CATALOG.find(c => c.id === id)!; const k2 = trainingState(s, uid, id, path); return <span key={id} className={`st-tr ${k2}`}>{L(tr.name)}{id === 'F1' && k2 === 'now' ? ` ${f1Percent(s, uid)}%` : ''}</span>; })}</span>
-            </a>
-          </li>
-        ))}
+        {path.stages.map((st2, k) => {
+          const states = st2.trainings.map(id => trainingState(s, uid, id, path));
+          const fin = states.filter(z => z === 'done').length;
+          return (
+            <li key={st2.id} className={st2 === now ? 'now' : k === 0 ? 'done' : ''}>
+              <div className="stage">
+                <div className="st-head">
+                  <a href={`#/lpath/${st2.id}`}><b>{L(st2.name)}</b></a>
+                  {st2 === now && <Badge tone="blue">{tt('いまここ', 'You are here')}</Badge>}
+                  <span className="st-when">{L(st2.when)}</span>
+                </div>
+                <div className="st-cols">
+                  <div>
+                    <span className="lc-k">{tt('役割', 'Role')}</span>
+                    <p>{L(st2.role)}</p>
+                    <span className="lc-k">{tt('できるようになること', 'You will be able to')}</span>
+                    <ul className="plain small">{st2.can.map((c2, n) => <li key={n}>{L(c2)}</li>)}</ul>
+                  </div>
+                  <div>
+                    <span className="lc-k">{tt('ラーニングパス', 'Learning path')}<span className="muted"> ・ {tt(`${fin}/${st2.trainings.length} 修了`, `${fin}/${st2.trainings.length} done`)}</span></span>
+                    <span className="st-trainings">{st2.trainings.map((id, n) => { const tr = CATALOG.find(c => c.id === id)!; const k2 = states[n]; return <a key={id} href={`#/training/${id}`} className={`st-tr ${k2}`}>{k2 === 'done' && '✓ '}{L(tr.name)}{id === 'F1' && k2 === 'now' ? ` ${f1Percent(s, uid)}%` : ''}</a>; })}</span>
+                    <span className="lc-k">{tt('次の段階へ進む条件', 'To move on')}</span>
+                    <p className="small">{L(st2.exit)}</p>
+                  </div>
+                </div>
+                <a className="small st-go" href={`#/lpath/${st2.id}`}>{tt('この段階のラーニングパス', 'Learning path for this stage')} →</a>
+              </div>
+            </li>
+          );
+        })}
         <li className="goal"><div className="stage"><span className="st-head"><Icon name="briefcase" size={14} /><b>{L(path.goal)}</b></span></div></li>
       </ol>
       <Card title={tt('計画の立て方', 'How your plan is measured')}>
@@ -125,60 +177,92 @@ export function CareerPath() {
   );
 }
 
-// ---------------------------------------------------------------- learning path (one stage)
+// ---------------------------------------------------------------- learning path: months — which trainings, in what order
 
 export function LearningPath({ stageId }: { stageId: string }) {
   const { state: s } = useStore();
-  const { L, tt } = useT();
+  const { L, tt, lang } = useT();
   const { path, uid, isLearner } = usePath();
   const stage: StageDef = path.stages.find(st2 => st2.id === stageId) ?? path.stages[0];
   const k = path.stages.indexOf(stage);
+  const states = stage.trainings.map(id => (isLearner ? trainingState(s, uid, id, path) : 'later' as TrainingState));
+  const days = stage.trainings.reduce((a, id) => a + (CATALOG.find(c => c.id === id)?.days ?? 0), 0);
   return (
     <div className="stack">
-      <PageHead title={`${tt('ラーニングパス', 'Learning path')}：${L(stage.name)}`} route="/lpath" lead={tt(`「${L(stage.role)}」になるために受ける研修です。上から順に受けます。`, `Trainings to become "${L(stage.role)}", taken top to bottom.`)} />
+      <PageHead title={`${tt('ラーニングパス', 'Learning path')}：${L(stage.name)}`} route="/lpath" lead={tt(`月単位の見通しです。「${L(stage.role)}」になるために受ける研修を、受ける順に並べています。`, `The view in months: trainings to become "${L(stage.role)}", in the order you take them.`)} />
       <Crumbs stageId={stage.id} />
+      <div className="lp-sum">
+        <div><span className="lc-k">{tt('期間の目安', 'When')}</span><b>{L(stage.when)}</b></div>
+        <div><span className="lc-k">{tt('研修', 'Trainings')}</span><b>{tt(`${stage.trainings.length}本・計${days}日`, `${stage.trainings.length} · ${days} days`)}</b></div>
+        {isLearner && <div><span className="lc-k">{tt('修了', 'Finished')}</span><b>{states.filter(z => z === 'done').length} / {stage.trainings.length}</b></div>}
+        <div className="grow"><span className="lc-k">{tt('この段階を終える条件', 'To finish this stage')}</span><span>{L(stage.exit)}</span></div>
+      </div>
       <ol className="lp-list">
         {stage.trainings.map((id, n) => {
           const tr = CATALOG.find(c => c.id === id)!;
-          const st2 = isLearner ? trainingState(s, uid, id, path) : 'later';
+          const st2 = states[n];
+          const f1 = id === 'F1';
           return (
-            <li key={id}>
-              <a className={`lp-item ${st2}`} href={`#/training/${id}`}>
-                <span className="lp-no">{n + 1}</span>
-                <span className="lp-body">
-                  <b>{L(tr.name)}</b>
-                  <span className="muted small">{L(tr.format)} ／ {tt(`${tr.days}日間`, `${tr.days} days`)} ／ {tt(`${tr.subjects.length}科目`, `${tr.subjects.length} subjects`)}</span>
-                  {id === 'F1' && isLearner && <Bar value={f1Percent(s, uid)} max={100} />}
-                </span>
-                {isLearner ? <Badge tone={stateTone(st2)}>{L(STATE_LABEL[st2])}{id === 'F1' && st2 === 'now' ? ` ${f1Percent(s, uid)}%` : ''}</Badge> : <Badge>{L(STATUS_LABEL[tr.status])}</Badge>}
-              </a>
+            <li key={id} className={`lp-item ${st2}`}>
+              <span className="lp-no">{st2 === 'done' ? '✓' : n + 1}</span>
+              <div className="lp-body">
+                <div className="row between gap wrap">
+                  <a href={`#/training/${id}`} className="lp-title"><b>{L(tr.name)}</b></a>
+                  {isLearner ? <Badge tone={stateTone(st2)}>{L(STATE_LABEL[st2])}{f1 && st2 === 'now' ? ` ${f1Percent(s, uid)}%` : ''}</Badge> : <Badge>{L(STATUS_LABEL[tr.status])}</Badge>}
+                </div>
+                <span className="small">{L(TRAINING_CAN[id] ?? tr.target)}</span>
+                <span className="muted small">{isLearner ? trainingWhen(s, uid, id, st2, lang, tt) + ' ／ ' : ''}{L(tr.format)} ／ {tt(`${tr.days}日間`, `${tr.days} days`)}</span>
+                <div className="lp-subs">
+                  {tr.subjects.map((sub, m) => {
+                    const d = f1 && isLearner ? subjectDone(s, uid, sub.name.ja) : undefined;
+                    const cls = d ? (d.total && d.done === d.total ? 'done' : d.done ? 'now' : '') : '';
+                    return <a key={m} href={`#/subject/${id}/${m + 1}`} className={`lp-sub ${cls}`}>{cls === 'done' && '✓ '}{L(sub.name)}</a>;
+                  })}
+                </div>
+              </div>
+              <a className="lp-open" href={`#/training/${id}`} aria-label={L(tr.name)}><Icon name="chevron" size={16} /></a>
             </li>
           );
         })}
       </ol>
       <div className="row between">
-        {k > 0 ? <a href={`#/lpath/${path.stages[k - 1].id}`}>← {L(path.stages[k - 1].name)}</a> : <span />}
+        {k > 0 ? <a href={`#/lpath/${path.stages[k - 1].id}`}>← {L(path.stages[k - 1].name)}</a> : <a href="#/path">← {tt('キャリアパス', 'Career path')}</a>}
         {k < path.stages.length - 1 && <a href={`#/lpath/${path.stages[k + 1].id}`}>{L(path.stages[k + 1].name)} →</a>}
       </div>
     </div>
   );
 }
 
-// ---------------------------------------------------------------- training: subjects at a glance
+// ---------------------------------------------------------------- training: weeks — subjects at a glance
 
 export function TrainingPage({ id }: { id: string }) {
   const { state: s } = useStore();
   const { L, tt, lang } = useT();
-  const { uid, isLearner } = usePath();
+  const { uid, isLearner, path } = usePath();
   const tr: Training = CATALOG.find(c => c.id === id) ?? CATALOG[0];
   const c = cohortOf(s, uid);
   const f1 = tr.id === 'F1';
   const cur = isLearner && f1 ? currentSubject(s, uid) : 0;
+  const pace = isLearner && f1 ? paceOf(s, uid) : undefined;
+  const stage = stageOf(path, tr.id);
+  const sk = stage.trainings.indexOf(tr.id);
+  const prevT = sk > 0 ? CATALOG.find(c2 => c2.id === stage.trainings[sk - 1]) : undefined;
+  const nextT = sk >= 0 && sk < stage.trainings.length - 1 ? CATALOG.find(c2 => c2.id === stage.trainings[sk + 1]) : undefined;
+  const nextDue = isLearner && f1 ? s.items.filter(i => s.progress[uid]?.[i.id]?.status !== 'done').sort((a, b) => a.standardDay - b.standardDay)[0] : undefined;
   return (
     <div className="stack">
       <PageHead title={L(tr.name)} route="/training" lead={`${L(tr.target)} ／ ${L(tr.format)} ／ ${tt(`${tr.days}日間`, `${tr.days} days`)}${f1 && c ? ` ／ ${L(c.name)}` : ''}`} />
       <Crumbs trainingId={tr.id} />
-      {f1 && isLearner && <div className="train-sum"><span>{tt('研修の進捗', 'Progress')}</span><Bar value={f1Percent(s, uid)} max={100} /><b>{f1Percent(s, uid)}%</b></div>}
+      {pace && c ? (
+        <div className="lp-sum">
+          <div><span className="lc-k">{tt('期間', 'Period')}</span><b>{fmtDate(c.start, lang)} 〜 {fmtDate(addDays(c.start, pace.end - 1), lang)}</b><span className="muted small">{tt(`${pace.day}日目`, `day ${pace.day}`)}</span></div>
+          <div className="grow"><span className="lc-k">{tt('進捗', 'Progress')}</span><span className="row gap"><Bar value={pace.done} max={pace.total} tone={pace.diff < 0 ? 'warn' : 'accent'} /><b className="nowrap">{pace.done}/{pace.total}</b></span></div>
+          <div><span className="lc-k">{tt('計画との差', 'vs plan')}</span><b className={pace.diff < 0 ? 'neg' : ''}>{pace.diff > 0 ? '+' : ''}{pace.diff}</b><a className="small" href="#/growth">{tt('予実を見る', 'Plan vs actual')}</a></div>
+          {nextDue && <div><span className="lc-k">{tt('一番近い締切', 'Earliest due')}</span><a href={itemLink(nextDue)}>{L(nextDue.title)}</a><span className="muted small">{fmtDate(addDays(c.start, nextDue.standardDay - 1), lang)}</span></div>}
+        </div>
+      ) : (
+        <p className="muted">{L(TRAINING_CAN[tr.id] ?? tr.target)}</p>
+      )}
       <ol className="subj-list">
         {tr.subjects.map((sub, k) => {
           const its = f1 ? subjectItems(s, sub.name.ja) : [];
@@ -203,6 +287,11 @@ export function TrainingPage({ id }: { id: string }) {
           );
         })}
       </ol>
+      <div className="row between wrap gap">
+        {prevT ? <a href={`#/training/${prevT.id}`}>← {L(prevT.name)}</a> : <span />}
+        <a href={`#/lpath/${stage.id}`}>{tt('ラーニングパス', 'Learning path')}：{L(stage.name)}</a>
+        {nextT ? <a href={`#/training/${nextT.id}`}>{L(nextT.name)} →</a> : <span />}
+      </div>
     </div>
   );
 }
@@ -284,9 +373,10 @@ export function SubjectPage({ trainingId, no }: { trainingId: string; no: number
           : <Empty>{tt('まだありません。教材を開いて、気になった位置から質問できます。', 'None yet. Open a material and ask from the exact spot.')}</Empty>}
       </Card>}
 
-      <div className="row between">
+      <div className="row between wrap gap">
         {prev ? <a href={`#/subject/${tr.id}/${no - 1}`}>← {L(prev.name)}</a> : <span />}
-        {nxt && <a href={`#/subject/${tr.id}/${no + 1}`}>{L(nxt.name)} →</a>}
+        <a href={`#/training/${tr.id}`}>{tt(`${L(tr.name)} の科目一覧`, `All subjects in ${L(tr.name)}`)}</a>
+        {nxt ? <a href={`#/subject/${tr.id}/${no + 1}`}>{L(nxt.name)} →</a> : <span />}
       </div>
     </div>
   );
