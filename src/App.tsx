@@ -20,6 +20,8 @@ import * as XS from './pages/ext-staff';
 import { Architecture, Catalog, Cost, ROLE_NAME, Welcome } from './pages/info';
 import { DEMO_NOTES_ID } from './components/demo';
 import { Palette, type PaletteEntry } from './components/palette';
+import { Badge } from './components/ui';
+import { screenAbout } from './content/screens';
 import { Toaster } from './toast';
 
 function useHash() {
@@ -59,7 +61,7 @@ const NAV: Record<Role, Section[]> = {
     sec('改善', 'Improve', 'send', [pg('/requests', '修正依頼', 'Requests'), pg('/grades', '成績・進捗（匿名）', 'Scores (anonymous)'), pg('/content-analytics', '品質分析', 'Quality'), pg('/course', 'プレビュー', 'Preview', /^\/(training|subject|learn)/)]),
   ],
   admin: [
-    sec('ユーザー・権限', 'Users & roles', 'users', [pg('/users', 'ユーザー・グループ', 'Users & groups'), pg('/roles', '役割と権限', 'Roles')]),
+    sec('ユーザー・権限', 'Users & roles', 'users', [pg('/users', 'ユーザー・タグ', 'Users & tags'), pg('/roles', '役割タグと権限', 'Role tags')]),
     sec('募集・開講', 'Recruiting & cohorts', 'briefcase', [pg('/applications', '応募・承認', 'Applications'), pg('/cohorts', '開講回', 'Cohorts'), pg('/articles', 'お知らせ・記事', 'Articles'), pg('/reports', 'レポート', 'Reports')]),
     sec('安全・運用', 'Security & ops', 'shield', [pg('/security', 'セキュリティ', 'Security'), pg('/backup', 'バックアップ', 'Backup'), pg('/audit', '操作履歴', 'Audit log')]),
     sec('通知・連携', 'Notifications & integrations', 'link', [pg('/notify-admin', '通知の管理', 'Notifications'), pg('/integrations', '連携・移行', 'Integrations')]),
@@ -111,7 +113,53 @@ const STEPS: Step[] = [
   { user: 'S01', href: '/accounts', key: 'tour.20' },
 ];
 
-function Tour({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
+/** What the demo navigator reads off the visible screen: in-page tabs and section headings. */
+interface Spot { label: string; on?: boolean }
+const TAB_SEL = '.tabs [role=tab], .seg > button';
+const SEC_SEL = 'h2';
+function useScreenScan(path: string) {
+  const [tabs, setTabs] = useState<Spot[]>([]);
+  const [secs, setSecs] = useState<Spot[]>([]);
+  const [title, setTitle] = useState('');
+  useEffect(() => {
+    const main = document.getElementById('main');
+    if (!main) return;
+    let raf = 0;
+    let io: IntersectionObserver | undefined;
+    const vis = new Set<Element>();
+    const scan = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        setTitle(main.querySelector('h1')?.textContent?.trim() ?? '');
+        setTabs(Array.from(main.querySelectorAll<HTMLElement>(TAB_SEL)).map(el => ({ label: el.textContent?.trim() ?? '', on: el.getAttribute('aria-selected') === 'true' || el.classList.contains('on') })));
+        const hs = Array.from(main.querySelectorAll<HTMLElement>(SEC_SEL));
+        io?.disconnect();
+        io = new IntersectionObserver(es => {
+          es.forEach(e => (e.isIntersecting ? vis.add(e.target) : vis.delete(e.target)));
+          setSecs(hs.map(h => ({ label: h.textContent?.trim() ?? '', on: vis.has(h.closest('.card, section') ?? h) })));
+        }, { rootMargin: '-64px 0px -30% 0px' });
+        hs.forEach(h => io!.observe(h.closest('.card, section') ?? h));
+        setSecs(hs.map(h => ({ label: h.textContent?.trim() ?? '' })));
+      });
+    };
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected', 'class'] });
+    return () => { mo.disconnect(); io?.disconnect(); cancelAnimationFrame(raf); };
+  }, [path]);
+  return { tabs, secs, title };
+}
+const spotEl = (sel: string, k: number) => document.getElementById('main')?.querySelectorAll<HTMLElement>(sel)[k];
+const spotBox = (el?: HTMLElement) => (el ? (el.closest('.card, section') as HTMLElement | null) ?? el : undefined);
+function flash(el?: HTMLElement) {
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('dn-flash');
+  setTimeout(() => el.classList.remove('dn-flash'), 1400);
+}
+const hover = (el: HTMLElement | undefined, on: boolean) => el?.classList.toggle('dn-hover', on);
+
+function Tour({ open, setOpen, path, section, page, blocked }: { open: boolean; setOpen: (v: boolean) => void; path: string; section?: Section; page?: Page; blocked?: boolean }) {
   const { state: s, actions } = useStore();
   const { t, L, tt } = useT();
   const [i, setI] = useState(() => Number(localStorage.getItem('lmsdaso:tour') ?? 0));
@@ -123,6 +171,14 @@ function Tour({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void 
     actions.switchUser(st.user);
     location.hash = '#' + st.href;
   };
+  const matches = (st: Step) => s.sessionUserId === st.user && path.startsWith(st.href);
+  // Follow the screen: when the open screen is a step of the guide, the guide moves to it.
+  useEffect(() => {
+    if (matches(STEPS[i])) return;
+    const ks = STEPS.map((st, k) => (matches(st) ? k : -1)).filter(k => k >= 0);
+    if (ks.length) setI(ks.find(k => k > i) ?? ks[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, s.sessionUserId]);
   const [notes, setNotes] = useState(0);
   useEffect(() => {
     const el = document.getElementById(DEMO_NOTES_ID);
@@ -133,30 +189,65 @@ function Tour({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void 
     mo.observe(el, { childList: true });
     return () => mo.disconnect();
   }, []);
+  const { tabs, secs, title } = useScreenScan(path);
   const ok = step.done?.(s);
-  const here = s.sessionUserId === step.user && location.hash.replace('#', '').startsWith(step.href);
+  const here = matches(step);
   const who = userById(s, step.user)!;
+  const me = userById(s, s.sessionUserId)!;
+  const about = blocked ? undefined : screenAbout(path);
   return (
     <>
       {!open && <button className="tour-fab" onClick={() => setOpen(true)} aria-label={t('tour.open')}><Icon name="play" size={14} /> {t('tour.short')} {i + 1}/{STEPS.length}{notes > 0 && <span className="fab-dot" title={tt('この画面の説明があります', 'Notes for this screen')}>{notes}</span>}</button>}
       <aside className="tour" hidden={!open} aria-label={t('tour.title')}>
         <div className="row between">
-          <b>{t('tour.title')} <span className="muted">{i + 1} / {STEPS.length}</span></b>
+          <b>{tt('デモナビ', 'Demo navigator')}</b>
           <button className="ghost small" onClick={() => setOpen(false)} aria-label={t('common.close')}>—</button>
         </div>
-        <div className="tour-dots">{STEPS.map((st, k) => <button key={k} className={`${k === i ? 'on' : ''} ${st.done?.(s) ? 'ok' : ''}`} onClick={() => go(k)} aria-label={`step ${k + 1}`} />)}</div>
-        <p className="small"><span className={`role-dot r-${who.role}`} />{t('tour.as', { who: L(who.name) })}</p>
-        <p>{t(step.key)}</p>
-        {ok && <p className="ok small"><Icon name="check" size={14} /> {t('tour.doneStep')}</p>}
-        <div className="row gap wrap">
-          {!here && <button onClick={() => go(i)}>{t('tour.go')}</button>}
-          {i > 0 && <button className="ghost" onClick={() => go(i - 1)} aria-label="previous">←</button>}
-          {i < STEPS.length - 1 && <button className={here ? '' : 'ghost'} onClick={() => go(i + 1)}>{t('tour.next')} →</button>}
-        </div>
-        <div className="dn-wrap" hidden={notes === 0}>
-          <p className="eyebrow">{tt('この画面の説明', 'About this screen')}</p>
-          <div id={DEMO_NOTES_ID} className="dn-list" />
-        </div>
+
+        <section className="dn-screen">
+          <p className="eyebrow">{tt('いま見ている画面', 'On screen now')}</p>
+          <p className="dn-where"><span className={`role-dot r-${me.role}`} />{L(me.name)}{section && <> ／ {L(section.label)}</>}{page && section && section.pages.length > 1 && <> › {L(page.label)}</>}</p>
+          {title && <h3 className="dn-title-h">{title}</h3>}
+          {about && <p className="small">{L(about)}</p>}
+          {section && section.pages.length > 1 && (
+            <div className="dn-group">
+              <span className="lc-k">{tt('この区画のタブ', 'Tabs in this section')}</span>
+              <div className="dn-chips">{section.pages.map(p => <a key={p.href} href={'#' + p.href} className={p === page ? 'on' : ''}>{L(p.label)}</a>)}</div>
+            </div>
+          )}
+          {tabs.length > 0 && (
+            <div className="dn-group">
+              <span className="lc-k">{tt('画面内の切り替え', 'Switches on this screen')}</span>
+              <div className="dn-chips">{tabs.map((x, k) => <button key={k} className={x.on ? 'on' : ''} onMouseEnter={() => hover(spotEl(TAB_SEL, k), true)} onMouseLeave={() => hover(spotEl(TAB_SEL, k), false)} onClick={() => { const el = spotEl(TAB_SEL, k); hover(el, false); el?.click(); flash(el); }}>{x.label}</button>)}</div>
+            </div>
+          )}
+          {secs.length > 0 && (
+            <div className="dn-group">
+              <span className="lc-k">{tt('この画面の中身（クリックで移動）', 'On this screen (click to jump)')}</span>
+              <ol className="dn-secs">{secs.map((x, k) => <li key={k}><button className={x.on ? 'on' : ''} onMouseEnter={() => hover(spotBox(spotEl(SEC_SEL, k)), true)} onMouseLeave={() => hover(spotBox(spotEl(SEC_SEL, k)), false)} onClick={() => flash(spotBox(spotEl(SEC_SEL, k)))}>{x.label}</button></li>)}</ol>
+            </div>
+          )}
+          <div className="dn-wrap" hidden={notes === 0}>
+            <span className="lc-k">{tt('この画面の補足', 'Notes for this screen')}</span>
+            <div id={DEMO_NOTES_ID} className="dn-list" />
+          </div>
+        </section>
+
+        <section className="dn-guide">
+          <div className="row between">
+            <p className="eyebrow">{tt('ガイド', 'Guide')} <span className="muted">{i + 1} / {STEPS.length}</span></p>
+            {here ? <Badge tone="blue">{tt('この画面の手順', 'This screen')}</Badge> : <span className="muted tiny">{tt('この画面はガイド外', 'Not a guide screen')}</span>}
+          </div>
+          <div className="tour-dots">{STEPS.map((st, k) => <button key={k} className={`${k === i ? 'on' : ''} ${st.done?.(s) ? 'ok' : ''}`} onClick={() => go(k)} aria-label={`step ${k + 1}`} />)}</div>
+          <p className="small"><span className={`role-dot r-${who.role}`} />{t('tour.as', { who: L(who.name) })}</p>
+          <p>{t(step.key)}</p>
+          {ok && <p className="ok small"><Icon name="check" size={14} /> {t('tour.doneStep')}</p>}
+          <div className="row gap wrap">
+            {!here && <button onClick={() => go(i)}>{t('tour.go')}</button>}
+            {i > 0 && <button className="ghost" onClick={() => go(i - 1)} aria-label="previous">←</button>}
+            {i < STEPS.length - 1 && <button className={here ? '' : 'ghost'} onClick={() => go(i + 1)}>{t('tour.next')} →</button>}
+          </div>
+        </section>
         <p className="muted tiny dn-foot">{t('top.fictional')}</p>
       </aside>
     </>
@@ -180,9 +271,9 @@ export default function App() {
   const startTour = () => { setTourOpen(true); };
 
   const switchUser = (id: string) => {
+    // PoC only: picking a person opens that person's home.
     actions.switchUser(id);
-    const role = userById(s, id)!.role;
-    if (!allowed(role, path)) location.hash = '#' + HOME[role];
+    location.hash = '#' + HOME[userById(s, id)!.role];
   };
 
   const parts = path.split('/').filter(Boolean);
@@ -300,7 +391,7 @@ export default function App() {
           {sections.slice(0, 5).map(x => <a key={x.label.ja} href={'#' + x.pages[0].href} className={x === cur ? 'on' : ''}><Icon name={x.icon} size={18} /><span>{L(x.label)}</span></a>)}
         </nav>
       )}
-      <Tour open={tourOpen} setOpen={setTourOpen} />
+      <Tour open={tourOpen} setOpen={setTourOpen} path={path} section={info ? undefined : cur} page={info ? undefined : curPage} blocked={!!path && !allowed(me.role, path)} />
       <Palette pages={palettePages} open={pal} setOpen={setPal} canLearn={['learner', 'instructor', 'developer'].includes(me.role)} />
       <Toaster />
     </div>

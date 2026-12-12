@@ -7,6 +7,7 @@ import { Icon } from '../components/icons';
 import { DemoNote } from '../components/demo';
 import { APPS_KEY, QUALS_KEY, Radar, SEED_APPS, SEED_QUALS, TRAININGS, type Application } from './ext-learner';
 import type { L, Role } from '../types';
+import { toast } from '../toast';
 
 const x = (ja: string, en: string): L => ({ ja, en });
 
@@ -326,42 +327,124 @@ export function Articles() {
 
 // ================================================================ admin
 
+// ---------------------------------------------------------------- users & tags (flat tags, no hierarchy)
+
+type TagCat = 'role' | 'dept' | 'cohort' | 'free';
+interface TagDef { id: string; cat: TagCat; name: L; rule?: L }
+const TAG_CAT: Record<TagCat, L> = { role: x('役割', 'Role'), dept: x('所属', 'Department'), cohort: x('開講回', 'Cohort'), free: x('任意', 'Custom') };
+const ROLE_TAG: Record<Role, L> = { learner: x('受講生', 'Learner'), instructor: x('講師', 'Instructor'), developer: x('教材開発', 'Content'), admin: x('システム管理', 'Admin'), sales: x('営業・CA', 'Sales'), executive: x('部長', 'Dept head') };
+const SEED_FREE: TagDef[] = [
+  { id: 'free:ai', cat: 'free', name: x('AI活用 勉強会', 'AI study group'), rule: x('AIランク Lv1 以上で自動で付く', 'Added automatically at AI rank Lv1+') },
+  { id: 'free:mid', cat: 'free', name: x('中途入社', 'Mid-career hire') },
+  { id: 'free:mentor', cat: 'free', name: x('メンター', 'Mentor') },
+];
+const SEED_USER_TAGS: Record<string, string[]> = {
+  L001: ['free:ai'], L004: ['free:mid'], L009: ['free:mid', 'free:ai'], L013: ['free:ai'], L021: ['free:mid'], L033: ['free:ai'], L047: ['free:mid'], L051: ['free:mid'], L062: ['free:ai'],
+  T01: ['free:mentor', 'role:developer'], D01: ['free:mentor'],
+};
+/** Tags that come from HR / cohort data, plus the ones people added. */
+function tagsOf(u: { id: string; role: Role; dept?: L; cohortId?: string }, manual: Record<string, string[]>): { id: string; auto: boolean }[] {
+  const auto = [`role:${u.role}`, ...(u.dept ? [`dept:${u.dept.ja}`] : []), ...(u.cohortId ? [`cohort:${u.cohortId}`] : [])];
+  return [...auto.map(id => ({ id, auto: true })), ...(manual[u.id] ?? []).filter(id => !auto.includes(id)).map(id => ({ id, auto: false }))];
+}
+
 export function Users() {
   const { state: s, actions } = useStore();
   const { L, tt } = useT();
-  const [tab, setTab] = useState<'users' | 'groups' | 'bulk' | 'quals' | 'moves'>('users');
+  const [tab, setTab] = useState<'users' | 'tags' | 'bulk' | 'quals' | 'moves'>('users');
   const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<string[]>([]);
+  const [sel, setSel] = useState<string[]>([]);
+  const [pick, setPick] = useState('');
+  const [manual, setManual] = useKV<Record<string, string[]>>('tags:user', SEED_USER_TAGS);
+  const [free, setFree] = useKV<TagDef[]>('tags:defs', SEED_FREE);
+  const [newName, setNewName] = useState('');
+  const [newRule, setNewRule] = useState('');
   const [quals, setQuals] = useKV(QUALS_KEY, SEED_QUALS);
   const [moves, setMoves] = useKV<{ id: string; type: string; to: string }[]>('moves', [{ id: 'L041', type: tt('異動', 'Transfer'), to: tt('アプリ開発部', 'App Development') }]);
   const [bulk, setBulk] = useState(false);
-  const rows = s.users.filter(u => !q || `${u.id} ${L(u.name)} ${L(u.title)}`.toLowerCase().includes(q.toLowerCase())).slice(0, 30);
-  const roleName: Record<Role, string> = { learner: tt('受講生', 'Learner'), instructor: tt('講師', 'Instructor'), developer: tt('教材開発', 'Content'), admin: tt('システム管理', 'Admin'), sales: tt('営業・CA', 'Sales'), executive: tt('部長', 'Dept head') };
+
+  const defs: TagDef[] = useMemo(() => {
+    const d: TagDef[] = (Object.keys(ROLE_TAG) as Role[]).map(r => ({ id: `role:${r}`, cat: 'role', name: ROLE_TAG[r] }));
+    const depts = new Map<string, L>(); s.users.forEach(u => u.dept && depts.set(u.dept.ja, u.dept));
+    depts.forEach((n, ja) => d.push({ id: `dept:${ja}`, cat: 'dept', name: n }));
+    s.cohorts.forEach(c => d.push({ id: `cohort:${c.id}`, cat: 'cohort', name: c.name }));
+    return [...d, ...free];
+  }, [s.users, s.cohorts, free]);
+  const def = (id: string) => defs.find(d => d.id === id);
+  const tagged = useMemo(() => s.users.map(u => ({ u, tags: tagsOf(u, manual) })), [s.users, manual]);
+  const count = (id: string) => tagged.filter(r => r.tags.some(g => g.id === id)).length;
+  const rows = tagged.filter(({ u, tags }) => (!q || `${u.id} ${L(u.name)} ${L(u.title)}`.toLowerCase().includes(q.toLowerCase())) && filter.every(f => tags.some(g => g.id === f)));
+  const addFilter = (id: string) => !filter.includes(id) && setFilter([...filter, id]);
+  const setTag = (uids: string[], id: string, on: boolean) => {
+    const m = { ...manual };
+    uids.forEach(uid => { const cur = m[uid] ?? []; m[uid] = on ? (cur.includes(id) ? cur : [...cur, id]) : cur.filter(z => z !== id); });
+    setManual(m);
+  };
+  const Chip = ({ id, auto, uid }: { id: string; auto?: boolean; uid?: string }) => {
+    const d = def(id); if (!d) return null;
+    return <span className={`tag ${d.cat}`} role="button" tabIndex={0} title={auto ? tt('人事・開講回のデータから自動で付いています', 'Set from HR / cohort data') : TAG_CAT[d.cat] && L(TAG_CAT[d.cat])} onClick={() => { addFilter(id); setTab('users'); }} onKeyDown={e => e.key === 'Enter' && addFilter(id)}>
+      {L(d.name)}{uid && !auto && <button className="x" aria-label={tt('外す', 'Remove')} onClick={e => { e.stopPropagation(); setTag([uid], id, false); }}>×</button>}
+    </span>;
+  };
+  const manualDefs = defs.filter(d => d.cat === 'free' || d.cat === 'role');
+  const shown = rows.slice(0, 40);
   return (
     <div className="stack">
-      <PageHead title={tt('ユーザー・グループ', 'Users & groups')} route="/users" />
-      <Tabs value={tab} onChange={setTab} options={[['users', tt('ユーザー', 'Users')], ['groups', tt('グループ', 'Groups')], ['bulk', tt('一括登録', 'Bulk import')], ['quals', tt('資格の承認', 'Certification approval')], ['moves', tt('異動・退職', 'Transfers')]]} />
+      <PageHead title={tt('ユーザー・タグ', 'Users & tags')} route="/users" lead={tt('所属・開講回・役割・任意のまとまりは、すべてタグです。階層はなく、1人に何個でも付けられます。権限を持つのは役割タグだけです。', 'Department, cohort, role and any other grouping are all tags — flat, as many per person as needed. Only role tags grant permissions.')} />
+      <Tabs value={tab} onChange={setTab} options={[['users', tt('ユーザー', 'Users')], ['tags', tt('タグ', 'Tags')], ['bulk', tt('一括登録', 'Bulk import')], ['quals', tt('資格の承認', 'Certification approval')], ['moves', tt('異動・退職', 'Transfers')]]} />
       {tab === 'users' && <Card>
-        <input className="wide" value={q} onChange={e => setQ(e.target.value)} placeholder={tt('ID・氏名で絞り込み', 'Filter by ID or name')} />
-        <table><thead><tr><th>ID</th><th>{tt('氏名', 'Name')}</th><th>{tt('役割', 'Role')}</th><th>{tt('立場・所属', 'Title / dept')}</th></tr></thead>
-          <tbody>{rows.map(u => <tr key={u.id}><td>{u.id}</td><td>{L(u.name)}</td><td><span className={`role-dot r-${u.role}`} />{roleName[u.role]}</td><td className="small">{L(u.title)} {u.dept && `／ ${L(u.dept)}`}</td></tr>)}</tbody></table>
-        <p className="muted small">{tt(`全 ${s.users.length} 名中 ${rows.length} 名を表示`, `Showing ${rows.length} of ${s.users.length}`)}</p>
+        <div className="row gap wrap">
+          <input className="grow" value={q} onChange={e => setQ(e.target.value)} placeholder={tt('ID・氏名で絞り込み', 'Filter by ID or name')} />
+          <select value="" onChange={e => e.target.value && addFilter(e.target.value)} aria-label={tt('タグで絞り込み', 'Filter by tag')}>
+            <option value="">{tt('＋ タグで絞り込み', '+ Filter by tag')}</option>
+            {(Object.keys(TAG_CAT) as TagCat[]).map(c => <optgroup key={c} label={L(TAG_CAT[c])}>{defs.filter(d => d.cat === c).map(d => <option key={d.id} value={d.id}>{L(d.name)}（{count(d.id)}）</option>)}</optgroup>)}
+          </select>
+        </div>
+        {filter.length > 0 && <div className="tag-filter"><span className="small muted">{tt('すべてを満たす人：', 'Matching all:')}</span>{filter.map(f => <span key={f} className={`tag ${def(f)?.cat}`}>{L(def(f)?.name)}<button className="x" aria-label={tt('条件を外す', 'Remove filter')} onClick={() => setFilter(filter.filter(z => z !== f))}>×</button></span>)}<button className="ghost small" onClick={() => setFilter([])}>{tt('クリア', 'Clear')}</button></div>}
+        {sel.length > 0 && <div className="callout info row gap wrap">
+          <b>{tt(`${sel.length} 人を選択中`, `${sel.length} selected`)}</b>
+          <select value={pick} onChange={e => setPick(e.target.value)} aria-label={tt('付けるタグ', 'Tag')}>
+            <option value="">{tt('タグを選ぶ', 'Choose a tag')}</option>
+            {manualDefs.map(d => <option key={d.id} value={d.id}>{L(TAG_CAT[d.cat])}：{L(d.name)}</option>)}
+          </select>
+          <button className="small" disabled={!pick} onClick={() => { setTag(sel, pick, true); toast(x(`${sel.length} 人にタグを付けました`, `Tagged ${sel.length}`)); }}>{tt('付ける', 'Add')}</button>
+          <button className="ghost small" disabled={!pick} onClick={() => setTag(sel, pick, false)}>{tt('外す', 'Remove')}</button>
+          <button className="ghost small" onClick={() => setSel([])}>{tt('選択を解除', 'Clear selection')}</button>
+        </div>}
+        <table><thead><tr><th><input type="checkbox" aria-label={tt('すべて選択', 'Select all')} checked={shown.length > 0 && shown.every(r => sel.includes(r.u.id))} onChange={e => setSel(e.target.checked ? shown.map(r => r.u.id) : [])} /></th><th>ID</th><th>{tt('氏名', 'Name')}</th><th>{tt('タグ', 'Tags')}</th></tr></thead>
+          <tbody>{shown.map(({ u, tags }) => <tr key={u.id}>
+            <td><input type="checkbox" checked={sel.includes(u.id)} onChange={e => setSel(e.target.checked ? [...sel, u.id] : sel.filter(z => z !== u.id))} aria-label={L(u.name)} /></td>
+            <td>{u.id}</td><td className="nowrap">{L(u.name)}</td>
+            <td><div className="tag-list">{tags.map(g => <Chip key={g.id} id={g.id} auto={g.auto} uid={u.id} />)}</div></td>
+          </tr>)}</tbody></table>
+        <p className="muted small">{tt(`該当 ${rows.length} 名（全 ${s.users.length} 名）${rows.length > shown.length ? `・先頭 ${shown.length} 名を表示` : ''}`, `${rows.length} match of ${s.users.length}${rows.length > shown.length ? ` · showing ${shown.length}` : ''}`)}</p>
       </Card>}
-      {tab === 'groups' && <Card>
-        <ul className="tree">
-          <li>{tt('全社', 'Company')}<ul>
-            <li>{tt('インフラ事業部（管理者：部長 小林）', 'Infrastructure (admin: Kobayashi)')}<ul><li>{tt('研修 F1 1月生', 'F1 Jan cohort')} — 50</li><li>{tt('研修 F1 2月生', 'F1 Feb cohort')} — 50</li></ul></li>
-            <li>{tt('任意グループ：AI活用 勉強会（条件：AIランク Lv1 以上で自動追加）', 'Custom: AI study group (auto-added at AI rank Lv1+)')}</li>
-          </ul></li>
-        </ul>
-        <p className="muted small">{tt('所属・研修参加・任意グループは複数付けられます。タグだけでは権限は与えません。', 'Users can belong to many groups. Tags never grant permissions on their own.')}</p>
-      </Card>}
+      {tab === 'tags' && <>
+        <div className="tag-cats">
+          {(Object.keys(TAG_CAT) as TagCat[]).map(c => (
+            <Card key={c} title={L(TAG_CAT[c])}>
+              <ul>{defs.filter(d => d.cat === c).map(d => <li key={d.id}><span className="col"><Chip id={d.id} />{d.rule && <span className="muted tiny">{L(d.rule)}</span>}</span><span className="muted small num">{tt(`${count(d.id)}名`, `${count(d.id)}`)}</span></li>)}</ul>
+              <p className="muted tiny">{c === 'role' ? tt('権限は付いている役割タグの合計。1人に複数付けられます。', 'Permissions are the sum of role tags; several per person is fine.') : c === 'free' ? tt('権限は持ちません。絞り込み・通知・割当の対象に使います。', 'No permissions; use for filters, notices and assignments.') : tt('人事データ・開講回から自動で付きます。', 'Set automatically from HR / cohort data.')}</p>
+            </Card>
+          ))}
+        </div>
+        <Card title={tt('任意タグをつくる', 'New custom tag')}>
+          <div className="row gap wrap">
+            <input value={newName} onChange={e => setNewName(e.target.value)} placeholder={tt('タグ名（例：Python 経験者）', 'Name (e.g. Has Python)')} />
+            <input className="grow" value={newRule} onChange={e => setNewRule(e.target.value)} placeholder={tt('自動で付ける条件（任意）', 'Auto-add condition (optional)')} />
+            <button disabled={!newName.trim()} onClick={() => { setFree([...free, { id: `free:${Date.now()}`, cat: 'free', name: x(newName.trim(), newName.trim()), rule: newRule.trim() ? x(newRule.trim(), newRule.trim()) : undefined }]); setNewName(''); setNewRule(''); }}>{tt('つくる', 'Create')}</button>
+          </div>
+          <p className="muted small">{tt('タグをクリックすると、そのタグの人に絞り込んだユーザー一覧に移ります。', 'Click a tag to list the people who have it.')}</p>
+        </Card>
+      </>}
       {tab === 'bulk' && <Card>
         <button className="ghost" onClick={() => setBulk(true)}>{tt('サンプルCSVを読み込む', 'Load sample CSV')}</button>
-        {bulk && <><table><thead><tr><th>{tt('社員番号', 'Emp. ID')}</th><th>{tt('氏名', 'Name')}</th><th>{tt('判定', 'Check')}</th></tr></thead><tbody>
-          <tr><td>E2027-101</td><td>睦月 学</td><td><Badge tone="amber">{tt('重複（既存）', 'Duplicate')}</Badge></td></tr>
-          <tr><td>E2027-151</td><td>山本 光</td><td><Badge tone="green">{tt('新規', 'New')}</Badge></td></tr>
-          <tr><td>—</td><td>佐藤 —</td><td><Badge tone="red">{tt('エラー：社員番号なし', 'Error: no ID')}</Badge></td></tr></tbody></table>
-          <p className="small">{tt('登録 1 ／ 除外 1 ／ エラー 1。エラー分だけ直して再実行できます。', 'Register 1 / skip 1 / error 1. Fix and re-run only the errors.')}</p></>}
+        {bulk && <><table><thead><tr><th>{tt('社員番号', 'Emp. ID')}</th><th>{tt('氏名', 'Name')}</th><th>{tt('タグ', 'Tags')}</th><th>{tt('判定', 'Check')}</th></tr></thead><tbody>
+          <tr><td>E2027-101</td><td>睦月 学</td><td className="small">受講生, インフラ事業部</td><td><Badge tone="amber">{tt('重複（既存）', 'Duplicate')}</Badge></td></tr>
+          <tr><td>E2027-151</td><td>山本 光</td><td className="small">受講生, アプリ開発部, 中途入社</td><td><Badge tone="green">{tt('新規', 'New')}</Badge></td></tr>
+          <tr><td>—</td><td>佐藤 —</td><td className="small">—</td><td><Badge tone="red">{tt('エラー：社員番号なし', 'Error: no ID')}</Badge></td></tr></tbody></table>
+          <p className="small">{tt('登録 1 ／ 除外 1 ／ エラー 1。タグ列はカンマ区切りで、無いタグは確認のうえ作成します。', 'Register 1 / skip 1 / error 1. Tags are comma-separated; unknown tags are created after confirmation.')}</p></>}
       </Card>}
       {tab === 'quals' && <Card>
         <table><tbody>{quals.map(qq => <tr key={qq.id}><td>{qq.id}</td><td>{L(userById(s, qq.user)?.name)}</td><td>{qq.name}</td><td>{qq.file}</td><td>{qq.status === 'pending' ? <span className="row gap">
@@ -369,7 +452,7 @@ export function Users() {
           <button className="ghost small" onClick={() => setQuals(quals.map(y => y === qq ? { ...y, status: 'rejected' as const } : y))}>{tt('差し戻し', 'Return')}</button></span> : <Badge tone={qq.status === 'approved' ? 'green' : 'red'}>{qq.status}</Badge>}</td></tr>)}</tbody></table>
       </Card>}
       {tab === 'moves' && <Card>
-        <ul className="list compact">{moves.map((m, i) => <li key={i}><span>{L(userById(s, m.id)?.name)} — {m.type} → {m.to}</span><span className="muted small">{tt('学習履歴・修了・資格は引き継ぎ', 'History, completions and certifications carried over')}</span></li>)}</ul>
+        <ul className="list compact">{moves.map((m, i) => <li key={i}><span>{L(userById(s, m.id)?.name)} — {m.type} → {m.to}</span><span className="muted small">{tt('所属タグを付け替え。学習履歴・修了・資格は引き継ぎ', 'Department tag swapped; history, completions and certifications carried over')}</span></li>)}</ul>
         <button className="ghost small" onClick={() => setMoves([...moves, { id: 'L047', type: tt('退職', 'Leaving'), to: '—' }])}>{tt('退職を登録', 'Register leaving')}</button>
         <p className="muted small">{tt('退職者は閲覧不可にし、記録は保持期間まで残します。', 'Leavers lose access; records are kept for the retention period.')}</p>
       </Card>}
@@ -378,25 +461,31 @@ export function Users() {
 }
 
 export function Roles() {
-  const { tt } = useT();
+  const { state: s } = useStore();
+  const { L, tt } = useT();
+  const [manual] = useKV<Record<string, string[]>>('tags:user', SEED_USER_TAGS);
   const cols = [tt('閲覧', 'View'), tt('出力', 'Export'), tt('教材編集', 'Edit'), tt('公開', 'Publish'), tt('承認・認定', 'Approve'), tt('割当', 'Assign'), tt('AI利用', 'AI')];
-  const rows: [string, string, string[]][] = [
-    [tt('受講生', 'Learner'), tt('本人のみ', 'Self'), ['○', '—', '—', '—', '—', '—', '○']],
-    [tt('担当講師', 'Instructor'), tt('担当開講回', 'Own cohorts'), ['○', '○', '依頼', '—', '○', '提案', '○']],
-    [tt('教材開発者', 'Content developer'), tt('担当教材', 'Own materials'), ['教材', '—', '○', '○', '—', '—', '○']],
-    [tt('研修運用', 'Operations'), tt('担当研修', 'Own trainings'), ['○', '○', '—', '—', '—', '○', '○']],
-    [tt('営業・CA', 'Sales / CA'), tt('担当組織', 'Own accounts'), ['○', '○', '—', '—', '—', '—', '—']],
-    [tt('部長', 'Department head'), tt('全体（集計のみ）', 'All (aggregates)'), ['集計', '集計', '—', '—', '—', '—', '—']],
-    [tt('システム管理者', 'Admin'), tt('全体', 'All'), ['○', '○', '—', '—', '—', '—', '設定']],
+  const rows: [Role, string, string[]][] = [
+    ['learner', tt('本人のみ', 'Self'), ['○', '—', '—', '—', '—', '—', '○']],
+    ['instructor', tt('担当開講回', 'Own cohorts'), ['○', '○', '依頼', '—', '○', '○', '○']],
+    ['developer', tt('担当教材', 'Own materials'), ['教材', '—', '○', '○', '—', '—', '○']],
+    ['sales', tt('担当組織', 'Own accounts'), ['○', '○', '—', '—', '—', '—', '—']],
+    ['executive', tt('全体（集計のみ）', 'All (aggregates)'), ['集計', '集計', '—', '—', '—', '—', '—']],
+    ['admin', tt('全体', 'All'), ['○', '○', '—', '—', '—', '—', '設定']],
   ];
+  const n = (r: Role) => s.users.filter(u => tagsOf(u, manual).some(g => g.id === `role:${r}`)).length;
+  const multi = s.users.filter(u => tagsOf(u, manual).filter(g => g.id.startsWith('role:')).length > 1);
   return (
     <div className="stack">
-      <PageHead title={tt('役割と権限', 'Roles & permissions')} route="/roles" lead={tt('閲覧・出力・編集・公開・承認・割当・AI利用を分け、担当開講回・組織・対象データの範囲で制御します。署名URL・検索・出力・AIにも同じ判定を適用します。', 'View, export, edit, publish, approve, assign and AI use are separated and limited by cohort, organisation and data scope — applied equally to signed URLs, search, exports and AI.')} />
+      <PageHead title={tt('役割タグと権限', 'Role tags & permissions')} route="/roles" lead={tt('役割はユーザーに付けるタグです。1人に複数付けられ、権限はその合計になります。範囲は担当開講回・組織・教材で絞り、署名URL・検索・出力・AIにも同じ判定を使います。', 'Roles are tags on users. Several can be combined; permissions add up. Scope is limited by cohort, organisation and material, and the same check applies to signed URLs, search, exports and AI.')} />
       <Card>
-        <div className="scroll"><table className="perm"><thead><tr><th>{tt('役割', 'Role')}</th><th>{tt('範囲', 'Scope')}</th>{cols.map(c => <th key={c}>{c}</th>)}</tr></thead>
-          <tbody>{rows.map(([r, sc, v]) => <tr key={r}><td><b>{r}</b></td><td className="small">{sc}</td>{v.map((c, i) => <td key={i} className={c === '○' ? 'yes' : c === '—' ? 'no' : 'part'}>{c}</td>)}</tr>)}</tbody></table></div>
+        <div className="scroll"><table className="perm"><thead><tr><th>{tt('役割タグ', 'Role tag')}</th><th>{tt('人数', 'People')}</th><th>{tt('範囲', 'Scope')}</th>{cols.map(c => <th key={c}>{c}</th>)}</tr></thead>
+          <tbody>{rows.map(([r, sc, v]) => <tr key={r}><td><span className="tag role">{L(ROLE_TAG[r])}</span></td><td className="num">{n(r)}</td><td className="small">{sc}</td>{v.map((c, i) => <td key={i} className={c === '○' ? 'yes' : c === '—' ? 'no' : 'part'}>{c}</td>)}</tr>)}</tbody></table></div>
         <p className="muted small">{tt('広い範囲への必須割当や、複数人に効く例外ルールは、別の担当者の確認を必須にします。', 'Wide mandatory assignments and exception rules affecting many people require a second person to confirm.')}</p>
       </Card>
+      {multi.length > 0 && <Card title={tt('複数の役割タグを持つ人', 'People with several role tags')}>
+        <ul className="list compact">{multi.map(u => <li key={u.id}><span>{L(u.name)}</span><span className="tag-list">{tagsOf(u, manual).filter(g => g.id.startsWith('role:')).map(g => <span key={g.id} className="tag role">{L(ROLE_TAG[g.id.slice(5) as Role])}</span>)}</span></li>)}</ul>
+      </Card>}
     </div>
   );
 }
