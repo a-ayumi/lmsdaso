@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { fmtTime, type Bucket } from '../logic';
 import type { AiGrade, ContentElement } from '../types';
+import { featuresFor, PHASE_LABEL, type Phase } from '../content/features';
 
 export function Card({ title, actions, children, className = '' }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -116,5 +117,30 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
         <button key={v} role="tab" aria-selected={v === value} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{label}</button>
       ))}
     </div>
+  );
+}
+
+export function PhaseTag({ phase }: { phase: Phase }) {
+  const { L } = useT();
+  return <span className={`phase-tag ${phase}`}>{phase} {L(PHASE_LABEL[phase])}</span>;
+}
+
+/** Page title + the catalog features this screen demonstrates. */
+export function PageHead({ title, route, lead, actions }: { title: ReactNode; route: string; lead?: ReactNode; actions?: ReactNode }) {
+  const { L } = useT();
+  const fs = featuresFor(route);
+  return (
+    <header className="page-head">
+      <div className="row between wrap gap">
+        <h1>{title}</h1>
+        {actions && <div className="row gap wrap">{actions}</div>}
+      </div>
+      {lead && <p className="muted">{lead}</p>}
+      {fs.length > 0 && (
+        <ul className="feature-chips">
+          {fs.map(x => <li key={x.id}><span className="fid">{x.id}</span> {L(x.name)} <PhaseTag phase={x.phase} /></li>)}
+        </ul>
+      )}
+    </header>
   );
 }

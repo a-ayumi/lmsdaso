@@ -2,15 +2,17 @@ export type Lang = 'ja' | 'en';
 /** Bilingual text. Other languages can be added as extra keys later. */
 export type L = { ja: string; en: string };
 
-export type Role = 'learner' | 'instructor' | 'developer' | 'operator' | 'executive';
+export type Role = 'learner' | 'instructor' | 'developer' | 'operator' | 'admin' | 'sales' | 'executive';
 
 export interface User {
   id: string;
   name: L;
   role: Role;
   cohortId?: string;
-  /** Instructor: learner ids in their charge */
+  /** Job title shown with the name */
+  title?: L;
   groupLabel?: L;
+  dept?: L;
 }
 
 export interface Cohort {
@@ -215,4 +217,6 @@ export interface State {
   aiFailNext: boolean;
   demoDone: Record<string, boolean>;
   seq: number;
+  /** Persisted state of the extended (phase 2+) modules, keyed by module */
+  kv: Record<string, unknown>;
 }

@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { fmtDate, fmtDateTime, fmtTime, latest } from '../logic';
 import { PROPOSAL_NOTE, type ProposalChange } from '../mockAi';
 import { Badge, Card, Empty, HtmlEmbed } from '../components/ui';
+import { Icon } from '../components/icons';
 import type { ContentElement, ElementType } from '../types';
 
 export function Requests() {
@@ -23,7 +24,7 @@ export function Requests() {
           <Card key={f.id} title={<>{f.id} <Badge tone={f.kind === 'request' ? 'violet' : 'blue'}>{t(`fb.${f.kind}`)}</Badge></>}
             actions={<Badge tone={f.status === 'reflected' ? 'green' : 'amber'}>{t(`fbs.${f.status}`)}{f.reflectedVersion && ` v${f.reflectedVersion}`}</Badge>}>
             <dl className="kv">
-              <dt>{t('req.where')}</dt><dd>{f.materialId} {L(m?.title)} / <b>v{f.version}</b> / {L(ch?.title)} / {L(el?.title)}{f.videoSec !== undefined && <> / ⏱ <b>{fmtTime(f.videoSec)}</b></>}</dd>
+              <dt>{t('req.where')}</dt><dd>{f.materialId} {L(m?.title)} / <b>v{f.version}</b> / {L(ch?.title)} / {L(el?.title)}{f.videoSec !== undefined && <> / @  <b>{fmtTime(f.videoSec)}</b></>}</dd>
               <dt>{t('req.when')}</dt><dd>{fmtDateTime(f.createdAt, lang)}</dd>
               <dt>{t('req.text')}</dt><dd className="quote">{f.text}</dd>
               {f.reply && <><dt>{t('req.reply')}</dt><dd>{f.reply.text}</dd></>}
@@ -76,7 +77,7 @@ export function Editor({ materialId }: { materialId: string }) {
       ) : (
         <>
           <Card title={t('ed.ai')} className="ai-card">
-            {pending.map(f => <p key={f.id} className="small">💬 <b>{f.id}</b> v{f.version} {f.videoSec !== undefined && `⏱ ${fmtTime(f.videoSec)}`} — {f.text}</p>)}
+            {pending.map(f => <p key={f.id} className="small"><Icon name="chat" size={13} /> <b>{f.id}</b> v{f.version} {f.videoSec !== undefined && `@  ${fmtTime(f.videoSec)}`} — {f.text}</p>)}
             {!proposal && <button onClick={askAi} disabled={thinking}>{thinking ? <><span className="spinner" /> {t('ai.running')}</> : t('ed.askAi')}</button>}
             {proposal && (
               <div className="stack">
@@ -149,7 +150,7 @@ function ElementEditor({ materialId, chapterId, el, first, last, changed }: { ma
         <span className="row gap">
           <button className="ghost small" disabled={first} onClick={() => actions.moveElement(materialId, chapterId, el.id, -1)} aria-label="up">↑</button>
           <button className="ghost small" disabled={last} onClick={() => actions.moveElement(materialId, chapterId, el.id, 1)} aria-label="down">↓</button>
-          <button className="ghost small" onClick={() => actions.removeElement(materialId, chapterId, el.id)} aria-label="delete">🗑</button>
+          <button className="ghost small" onClick={() => actions.removeElement(materialId, chapterId, el.id)} aria-label="delete">×</button>
         </span>
       </div>
       <input value={L(el.title)} onChange={e => edit({ title: { ...el.title, [lang]: e.target.value } })} aria-label={t('ed.elTitle')} />

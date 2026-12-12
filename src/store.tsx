@@ -114,7 +114,8 @@ function useStoreImpl() {
       if (d.attempts.some(a => a.userId === uid && a.testId === testId && a.status === 'in_progress')) return;
       const test = d.tests.find(t => t.id === testId)!;
       const used = d.attempts.filter(a => a.userId === uid && a.testId === testId && a.status === 'submitted').length;
-      if (used >= test.maxAttempts) return;
+      const extra = ((d.kv.extraAttempts as Record<string, number> | undefined) ?? {})[uid] ?? 0;
+      if (used >= test.maxAttempts + extra) return;
       const mat = d.materials.find(m => m.id === 'MAT-000123')!;
       const a: Attempt = { id: nextId(d, 'AT-'), testId, userId: uid, status: 'in_progress', startedAt: now,
         answers: test.questions.map(() => null), current: 0, elapsedSec: 0, materialVersion: latest(mat).version };
@@ -270,6 +271,24 @@ function useStoreImpl() {
       d.surveys = d.surveys.filter(x => !(x.userId === d.sessionUserId && x.elementId === elementId));
       d.surveys.push({ userId: d.sessionUserId, elementId, rating });
     }),
+    grantAttempt: (userId: string, reason: string) => update((d, now) => {
+      const m = (d.kv.extraAttempts as Record<string, number> | undefined) ?? {};
+      d.kv.extraAttempts = { ...m, [userId]: (m[userId] ?? 0) + 1 };
+      notify(d, now, userId, { ja: 'F1 確認テストの受験回数が1回追加されました', en: 'One more attempt was granted for the F1 check test' }, '#/test/F1-T01');
+      audit(d, now, { ja: `受験回数を追加：${reason}`, en: `Granted an attempt: ${reason}` }, userId);
+    }),
+    correctScore: (attemptId: string, score: number, reason: string) => update((d, now) => {
+      const a = d.attempts.find(x => x.id === attemptId);
+      if (!a) return;
+      const before = a.score;
+      a.score = score;
+      a.passed = score >= (d.tests.find(t => t.id === a.testId)?.passScore ?? 70);
+      if (a.passed && d.progress[a.userId]) d.progress[a.userId].I05 = { status: 'done', doneDay: d.progress[a.userId].I05?.doneDay ?? 18, version: a.materialVersion };
+      audit(d, now, { ja: `採点訂正 ${before}→${score}：${reason}`, en: `Score corrected ${before}→${score}: ${reason}` }, `${a.userId} ${attemptId}`);
+    }),
+    setKV: (key: string, value: unknown) => update(d => { d.kv[key] = value; }),
+    log: (action: L, target: string) => update((d, now) => audit(d, now, action, target)),
+    notifyUser: (userId: string, text: L, link: string) => update((d, now) => notify(d, now, userId, text, link)),
     logExport: (what: string) => update((d, now) => {
       d.demoDone.csv = true;
       audit(d, now, { ja: `CSV出力：${what}`, en: `CSV export: ${what}` }, what);
@@ -284,6 +303,14 @@ const Ctx = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const store = useStoreImpl();
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}
+
+/** Persisted per-module state for the extended screens. */
+export function useKV<T>(key: string, initial: T): [T, (v: T | ((p: T) => T)) => void] {
+  const { state, actions } = useStore();
+  const value = (key in state.kv ? state.kv[key] : initial) as T;
+  const set = (v: T | ((p: T) => T)) => actions.setKV(key, typeof v === 'function' ? (v as (p: T) => T)(value) : v);
+  return [value, set];
 }
 
 export function useStore(): Store {

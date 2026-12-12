@@ -2,7 +2,7 @@
   "name": "LMS Demo",
   "short_name": "LMS Demo",
   "description": "LMS demo with fictional data / 架空データのLMSデモ",
-  "start_url": "./#/overview",
+  "start_url": "./#/welcome",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f6f7fb",

@@ -22,5 +22,7 @@ export function useT() {
     lang,
     t: (key: Key, vars?: Record<string, string | number>) => translate(lang, key, vars),
     L: (l: L | undefined) => loc(l, lang),
+    /** Inline bilingual text for the extended screens (co-located with the screen). */
+    tt: (ja: string, en: string) => (lang === 'ja' ? ja : en),
   };
 }

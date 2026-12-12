@@ -3,7 +3,9 @@ import { useStore } from '../store';
 import { useT } from '../i18n';
 import { addDays, bestAttempt, bucketOf, cohortOf, completedCount, elapsedDay, fmtDate, fmtDateTime, fmtTime, latest, userById } from '../logic';
 import { Badge, Bar, BucketBadge, Card, Empty, GradeBadge, HtmlEmbed, Stat, VideoPlayer } from '../components/ui';
+import { Icon } from '../components/icons';
 import { DRILL } from '../seed';
+import { BookmarkButton } from './ext-learner';
 import type { ContentElement, FeedbackKind, Item } from '../types';
 
 export function Home() {
@@ -139,7 +141,7 @@ export function Learn({ materialId, chapterId }: { materialId: string; chapterId
     <div className="learn">
       <div className="stack">
         <nav className="crumbs"><a href="#/course">{t('nav.course')}</a> › {L(m.subject)} › {L(m.title)}</nav>
-        <h1>{L(ch.title)}</h1>
+        <div className="row between gap wrap"><h1>{L(ch.title)}</h1>{isLearner && <BookmarkButton materialId={m.id} chapterId={ch.id} />}</div>
         <p className="muted small">{m.id} / v{v.version} / {t('learn.published')} {fmtDate(v.publishedAt, lang)}</p>
         {v.version > 1 && <div className="callout info">{t('learn.revised', { v: v.version, note: L(v.note) })}{p?.status === 'done' && p.version && p.version < v.version && <> {t('learn.keptDone', { v: p.version })}</>}</div>}
         {ch.elements.map(el => (
@@ -182,13 +184,13 @@ function Element({ el, onVideoTime, onAsk }: { el: ContentElement; onVideoTime: 
   const rating = s.surveys.find(x => x.userId === s.sessionUserId && x.elementId === el.id)?.rating;
   return (
     <section className="element" id={el.id}>
-      <div className="el-head"><span className="el-type">{t(`el.${el.type}`)}</span><h3>{L(el.title)}</h3><button className="ghost small" onClick={onAsk} title={t('fb.here')}>💬</button></div>
+      <div className="el-head"><span className="el-type">{t(`el.${el.type}`)}</span><h3>{L(el.title)}</h3><button className="ghost small" onClick={onAsk} title={t('fb.here')} aria-label={t('fb.here')}><Icon name="chat" size={14} /></button></div>
       {el.type === 'text' && L(el.body).split('\n').map((p, i) => <p key={i}>{p}</p>)}
       {el.type === 'video' && <VideoPlayer el={el} onTime={onVideoTime} />}
       {el.type === 'html' && el.html && <HtmlEmbed html={el.html} title={L(el.title)} />}
       {el.type === 'pdf' && (
         <div>
-          <button className="ghost" onClick={() => setOpen(o => !o)}>📄 {open ? t('common.close') : t('el.openPdf')}</button>
+          <button className="ghost" onClick={() => setOpen(o => !o)}><Icon name="file" size={14} /> {open ? t('common.close') : t('el.openPdf')}</button>
           {open && <pre className="pdf">{L(el.body)}</pre>}
         </div>
       )}
@@ -256,7 +258,8 @@ export function TestPage({ testId }: { testId: string }) {
   const best = bestAttempt(mine);
   const [showResult, setShowResult] = useState<string | null>(null);
   if (!test) return <Empty>{t('common.notFound')}</Empty>;
-  const left = test.maxAttempts - submitted.length;
+  const extra = ((s.kv.extraAttempts as Record<string, number> | undefined) ?? {})[uid] ?? 0;
+  const left = test.maxAttempts + extra - submitted.length;
   const last = showResult ? s.attempts.find(a => a.id === showResult) : undefined;
 
   if (active) return <TestRunner attemptId={active.id} onDone={id => setShowResult(id)} />;
@@ -266,7 +269,7 @@ export function TestPage({ testId }: { testId: string }) {
       <h1>{L(test.title)}</h1>
       <div className="grid3">
         <Stat label={t('test.pass')} value={`${test.passScore}`} sub={t('test.points')} />
-        <Stat label={t('test.attemptsLeft')} value={`${left} / ${test.maxAttempts}`} sub={t('test.noCountOnPause')} />
+        <Stat label={t('test.attemptsLeft')} value={`${left} / ${test.maxAttempts + extra}`} sub={t('test.noCountOnPause')} />
         <Stat label={t('test.limit')} value={fmtTime(test.timeLimitSec)} sub={t('test.limitSub')} />
       </div>
       {last && (

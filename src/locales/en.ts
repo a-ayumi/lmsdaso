@@ -7,7 +7,7 @@ export const en: Dict = {
   'top.resetConfirm': 'Erase everything you did and return to the initial data?', 'top.fictional': 'All names, numbers and records are fictional. Data is stored only in this browser.',
   'p.exec': 'Executive', 'p.learner': 'Learner', 'p.instructor': 'Instructor', 'p.developer': 'Content developer', 'p.operator': 'Operations',
   'p.learnerFeb': 'Learner (Feb)', 'p.instructorOther': 'Instructor (not F1)',
-  'role.learner': 'Learner', 'role.instructor': 'Instructor', 'role.developer': 'Content developer', 'role.operator': 'Operations', 'role.executive': 'Executive',
+  'role.admin': 'System admin', 'role.sales': 'Sales & career', 'role.learner': 'Learner', 'role.instructor': 'Instructor', 'role.developer': 'Content developer', 'role.operator': 'Operations', 'role.executive': 'Executive',
   'guard.title': 'This screen is not available for this role', 'guard.body': 'Access depends on role and assigned scope. Switch user at the top right.', 'guard.home': 'Go home',
   'nav.home': 'Home', 'nav.course': 'Training', 'nav.test': 'Test', 'nav.assignment': 'Assignment', 'nav.history': 'History',
   'nav.notifications': 'Notifications', 'nav.reviews': 'Reviews', 'nav.questions': 'Questions', 'nav.progress': 'Learner progress',

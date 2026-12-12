@@ -41,3 +41,12 @@ npm run build    # output in dist/
 
 Pushing to `main` builds and publishes to GitHub Pages via `.github/workflows/deploy.yml`
 (Settings → Pages → Source: GitHub Actions).
+
+## Pages added in v0.2
+
+- `#/welcome` (first page): product and demo guide, characters, story timeline and managed entities
+- `#/architecture`: AWS layers L01–L15, demo vs production, and data flow
+- `#/cost`: build cost by phase (unit rate is a placeholder) and AWS monthly cost. Old v0.37 figures are shown for reference.
+- `#/catalog`: all 96 features with their phase and an "Open demo" link
+- Phase 2+ features run as mock screens: `src/pages/ext-learner.tsx` and `src/pages/ext-staff.tsx`. Their bilingual text sits next to the code via `tt(ja, en)`.
+- Roles: learner, instructor, content developer, operations, system admin, sales/career, executive. Background and accent colours change per role (`data-role`).

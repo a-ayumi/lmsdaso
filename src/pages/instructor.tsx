@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { useT } from '../i18n';
 import { bucketOf, canSeeLearner, fmtDateTime, fmtTime, learners, userById } from '../logic';
 import { Badge, BucketBadge, Card, Empty, Tabs } from '../components/ui';
+import { Icon } from '../components/icons';
 import { AiPanel } from './learner';
 
 export function Reviews() {
@@ -36,7 +37,7 @@ export function Reviews() {
         {cur && (
           <Card title={<>{cur.id} <span className="muted small">{cur.fileName}</span></>} actions={<Badge tone={cur.review.status === 'approved' ? 'green' : cur.review.status === 'returned' ? 'amber' : 'blue'}>{t(`rv.${cur.review.status}`)}</Badge>}>
             <p>{L(userById(s, cur.userId)?.name)} <span className="muted small">{cur.userId} / {t('as.rev', { n: cur.revision })}</span></p>
-            <div className="pdfmock">📄 {cur.fileName} <span className="muted small">{Math.round(cur.fileSize / 1000)} KB / {t('rev.scanned')}</span></div>
+            <div className="pdfmock"><Icon name="file" size={14} /> {cur.fileName} <span className="muted small">{Math.round(cur.fileSize / 1000)} KB / {t('rev.scanned')}</span></div>
             <AiPanel ai={cur.ai} />
             {cur.review.status === 'pending' ? (
               <>
@@ -106,7 +107,7 @@ export function InstructorProgress() {
           <input value={lookup} onChange={e => { setLookup(e.target.value.toUpperCase()); setResult(null); }} placeholder="L030" aria-label={t('ip.lookup')} />
           <button className="ghost" onClick={() => setResult(canSeeLearner(s, me, lookup.trim()))}>{t('ip.open')}</button>
         </div>
-        {result === false && <p className="err" role="alert">🔒 {t('ip.denied')}</p>}
+        {result === false && <p className="err" role="alert"><Icon name="lock" size={14} /> {t('ip.denied')}</p>}
         {result === true && <p className="ok">✓ {t('ip.allowed')}</p>}
       </Card>
       {mine.length ? <Matrix ids={mine.map(u => u.id)} /> : <Empty>{t('ip.none')}</Empty>}

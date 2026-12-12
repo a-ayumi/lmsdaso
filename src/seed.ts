@@ -1,10 +1,10 @@
 import type {
-  Attempt, Cohort, EarlyStats, Item, ItemProgress, Material, State, Submission, Test, User,
+  L, Attempt, Cohort, EarlyStats, Item, ItemProgress, Material, State, Submission, Test, User,
 } from './types';
 
 /** All people, scores and records below are fictional. */
 
-export const SCHEMA = 3;
+export const SCHEMA = 4;
 export const DEMO_TODAY = '2027-02-01';
 export const DEMO_LATER = '2027-02-15'; // "7 days after the Feb cohort started"
 export const MAIN_LEARNER = 'L001';
@@ -216,6 +216,11 @@ function janProfile(i: number): { upTo: number; stuckStatus?: 'not_started' | 'i
   return { upTo: 6 };
 }
 
+const KEY_LEARNERS: Record<string, { name: L; title: L }> = {
+  L001: { name: { ja: '新井 学', en: 'Manabu Arai' }, title: { ja: '受講生・新入社員（1月生）', en: 'Learner, new hire (Jan)' } },
+  L051: { name: { ja: '春野 芽衣', en: 'Mei Haruno' }, title: { ja: '受講生・中途入社（2月生）', en: 'Learner, mid-career hire (Feb)' } },
+};
+
 export function createSeed(): State {
   const r = rng(20270201);
   const cohorts: Cohort[] = [
@@ -232,7 +237,10 @@ export function createSeed(): State {
   for (let n = 1; n <= 100; n++) {
     const id = `L${pad(n)}`;
     const jan = n <= 50;
-    users.push({ id, name: name(n - 1), role: 'learner', cohortId: jan ? 'C2701' : 'C2702' });
+    const special = KEY_LEARNERS[id];
+    users.push({ id, name: special?.name ?? name(n - 1), title: special?.title ?? (jan ? { ja: '受講生（1月生）', en: 'Learner (Jan)' } : { ja: '受講生（2月生）', en: 'Learner (Feb)' }),
+      dept: { ja: ['インフラ事業部', 'アプリ開発部', 'クラウド推進室', 'サポート部'][n % 4], en: ['Infrastructure', 'App Development', 'Cloud Office', 'Support'][n % 4] },
+      role: 'learner', cohortId: jan ? 'C2701' : 'C2702' });
     instructorOf[id] = jan ? (n <= 25 ? 'T01' : 'T02') : (n <= 75 ? 'T03' : 'T04');
     const p: Record<string, ItemProgress> = {};
     if (jan) {
@@ -301,20 +309,25 @@ export function createSeed(): State {
     }
   }
 
+  const T_NAMES: [string, string][] = [
+    ['教野 誠', 'Makoto Kyono'], ['渡辺 真理', 'Mari Watanabe'], ['中川 翔', 'Sho Nakagawa'], ['山口 彩', 'Aya Yamaguchi'],
+    ['外山 守', 'Mamoru Toyama'], ['岡田 理恵', 'Rie Okada'], ['長谷川 誠', 'Makoto Hasegawa'], ['吉田 智子', 'Tomoko Yoshida'], ['石井 亮', 'Ryo Ishii'], ['林 由佳', 'Yuka Hayashi'],
+  ];
   const staff: User[] = [
-    ...['佐々木 健', '渡辺 真理', '中川 翔', '山口 彩', '森 直樹', '岡田 理恵', '長谷川 誠', '吉田 智子', '石井 亮', '林 由佳']
-      .map((ja, k): User => ({
-        id: `T${pad(k + 1, 2)}`, role: 'instructor',
-        name: { ja, en: ['Ken Sasaki', 'Mari Watanabe', 'Sho Nakagawa', 'Aya Yamaguchi', 'Naoki Mori', 'Rie Okada', 'Makoto Hasegawa', 'Tomoko Yoshida', 'Ryo Ishii', 'Yuka Hayashi'][k] },
-        groupLabel: k === 0 ? { ja: '1月生 A班（L001〜L025）', en: 'Jan cohort group A (L001–L025)' }
-          : k === 1 ? { ja: '1月生 B班（L026〜L050）', en: 'Jan cohort group B (L026–L050)' }
-          : k === 2 ? { ja: '2月生 A班（L051〜L075）', en: 'Feb cohort group A (L051–L075)' }
-          : k === 3 ? { ja: '2月生 B班（L076〜L100）', en: 'Feb cohort group B (L076–L100)' }
-          : { ja: '他研修の担当（F1の担当なし）', en: 'Other trainings (no F1 learners)' },
-      })),
-    { id: 'D01', role: 'developer', name: { ja: '井上 さくら', en: 'Sakura Inoue' } },
-    { id: 'O01', role: 'operator', name: { ja: '加藤 大輔', en: 'Daisuke Kato' } },
-    { id: 'E01', role: 'executive', name: { ja: '前田 修', en: 'Osamu Maeda' } },
+    ...T_NAMES.map(([ja, en], k): User => ({
+      id: `T${pad(k + 1, 2)}`, role: 'instructor', name: { ja, en },
+      title: k < 4 ? { ja: '担当講師（F1）', en: 'Instructor (F1)' } : { ja: '講師（他研修担当）', en: 'Instructor (other trainings)' },
+      groupLabel: k === 0 ? { ja: '1月生 A班（L001〜L025）', en: 'Jan cohort group A (L001–L025)' }
+        : k === 1 ? { ja: '1月生 B班（L026〜L050）', en: 'Jan cohort group B (L026–L050)' }
+        : k === 2 ? { ja: '2月生 A班（L051〜L075）', en: 'Feb cohort group A (L051–L075)' }
+        : k === 3 ? { ja: '2月生 B班（L076〜L100）', en: 'Feb cohort group B (L076–L100)' }
+        : { ja: '他研修の担当（F1の担当なし）', en: 'Other trainings (no F1 learners)' },
+    })),
+    { id: 'D01', role: 'developer', name: { ja: '作田 創', en: 'Hajime Sakuta' }, title: { ja: '教材開発者', en: 'Content developer' } },
+    { id: 'O01', role: 'operator', name: { ja: '運野 進', en: 'Susumu Unno' }, title: { ja: '研修運用担当', en: 'Training operations' } },
+    { id: 'A01', role: 'admin', name: { ja: '守谷 堅', en: 'Ken Moriya' }, title: { ja: 'システム管理者', en: 'System administrator' } },
+    { id: 'S01', role: 'sales', name: { ja: '商野 結', en: 'Yui Shono' }, title: { ja: '営業・キャリアアドバイザー', en: 'Sales / career advisor' } },
+    { id: 'E01', role: 'executive', name: { ja: '経堂 拓', en: 'Taku Kyodo' }, title: { ja: '執行役員（人材開発担当）', en: 'Executive officer, talent development' } },
   ];
 
   return {
@@ -346,6 +359,7 @@ export function createSeed(): State {
     aiFailNext: false,
     demoDone: {},
     seq: 1,
+    kv: {},
   };
 }
 
