@@ -1,0 +1,465 @@
+import { useEffect, useRef, useState } from 'react';
+import { useStore } from '../store';
+import { useT } from '../i18n';
+import { addDays, bestAttempt, bucketOf, cohortOf, completedCount, elapsedDay, fmtDate, fmtDateTime, fmtTime, latest, userById } from '../logic';
+import { Badge, Bar, BucketBadge, Card, Empty, GradeBadge, HtmlEmbed, Stat, VideoPlayer } from '../components/ui';
+import { DRILL } from '../seed';
+import type { ContentElement, FeedbackKind, Item } from '../types';
+
+export function Home() {
+  const { state: s } = useStore();
+  const { t, L, lang } = useT();
+  const uid = s.sessionUserId;
+  const me = userById(s, uid)!;
+  const c = cohortOf(s, uid);
+  const day = c ? elapsedDay(c, s.today) : 0;
+  const done = completedCount(s, uid);
+  const next = s.items.find(i => s.progress[uid]?.[i.id]?.status !== 'done');
+  const extras = s.extras.filter(x => x.userId === uid);
+  const notes = s.notifications.filter(n => n.userId === uid).slice(0, 4);
+  const best = bestAttempt(s.attempts.filter(a => a.userId === uid));
+
+  return (
+    <div className="stack">
+      <div className="hero small">
+        <div>
+          <p className="eyebrow">{L(c?.name)}</p>
+          <h1>{t('home.hello', { name: L(me.name) })}</h1>
+          <p className="muted">{day > 0 ? t('home.day', { day }) : t('home.notOpen', { date: fmtDate(c?.start, lang) })}</p>
+        </div>
+      </div>
+      <div className="grid3">
+        <Stat label={t('home.progress')} value={`${Math.round((done / s.items.length) * 100)}%`} sub={<><Bar value={done} max={s.items.length} /> {done} / {s.items.length}</>} />
+        <Stat label={t('home.best')} value={best ? `${best.score}` : '—'} sub={t('home.passLine')} />
+        <Stat label={t('home.extras')} value={extras.filter(x => x.status === 'assigned').length} sub={t('home.extrasSub')} />
+      </div>
+
+      {extras.filter(x => x.status === 'assigned').map(x => (
+        <a key={x.id} className="callout warn" href={`#/extra/${x.id}`}>
+          <b>{t('home.extraAssigned')}</b> {L(x.title)} <span className="muted">— {t('common.due')} {fmtDate(x.due, lang)}</span> <span className="go">→</span>
+        </a>
+      ))}
+
+      {next && <NextCard item={next} />}
+
+      <div className="grid2">
+        <Card title={t('home.schedule')}>
+          <ul className="list">
+            {s.items.map(i => {
+              const b = bucketOf(s, uid, i);
+              return (
+                <li key={i.id}>
+                  <span>{L(i.title)}</span>
+                  <span className="row gap"><span className="muted small">{c && fmtDate(addDays(c.start, i.standardDay - 1), lang)}</span><BucketBadge bucket={b.bucket} days={b.overdueDays} /></span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+        <Card title={t('nav.notifications')} actions={<a href="#/notifications">{t('common.all')}</a>}>
+          {notes.length ? <ul className="list">{notes.map(n => <li key={n.id}><a href={n.link}>{!n.read && <span className="dot" />}{L(n.text)}</a><span className="muted small">{fmtDateTime(n.at, lang)}</span></li>)}</ul> : <Empty>{t('common.none')}</Empty>}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function itemLink(i: Item) {
+  if (i.kind === 'test') return `#/test/${i.refId}`;
+  if (i.kind === 'assignment') return `#/assignment/${i.refId}`;
+  return `#/learn/${i.materialId}/${i.chapterId}`;
+}
+
+function NextCard({ item }: { item: Item }) {
+  const { state: s } = useStore();
+  const { t, L } = useT();
+  const mat = s.materials.find(m => m.id === item.materialId);
+  return (
+    <a className="next" href={itemLink(item)}>
+      <div>
+        <p className="eyebrow">{t('home.next')}</p>
+        <h2>{L(item.title)}</h2>
+        <p className="muted">{L(mat?.subject)} / {L(mat?.title)}</p>
+      </div>
+      <span className="btn">{s.progress[s.sessionUserId]?.[item.id]?.status === 'not_started' ? t('home.start') : t('home.resume')}</span>
+    </a>
+  );
+}
+
+export function Course() {
+  const { state: s } = useStore();
+  const { t, L } = useT();
+  const uid = s.sessionUserId;
+  return (
+    <div className="stack">
+      <h1>{t('course.title')}</h1>
+      <p className="muted">{t('course.lead')}</p>
+      {s.materials.map(m => (
+        <Card key={m.id} title={<>{L(m.title)} <span className="muted small">{m.id} v{latest(m).version}</span></>}>
+          <p className="muted small">{L(m.subject)}</p>
+          <ul className="list">
+            {latest(m).chapters.map(ch => {
+              const it = s.items.find(i => i.materialId === m.id && i.chapterId === ch.id && i.kind === 'chapter') ?? s.items.find(i => i.materialId === m.id && i.chapterId === ch.id);
+              const b = it ? bucketOf(s, uid, it) : undefined;
+              return (
+                <li key={ch.id}>
+                  <a href={`#/learn/${m.id}/${ch.id}`}>{L(ch.title)}</a>
+                  <span className="row gap"><span className="muted small">{ch.elements.map(e => t(`el.${e.type}`)).join(' · ')}</span>{b && <BucketBadge bucket={b.bucket} days={b.overdueDays} />}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+export function Learn({ materialId, chapterId }: { materialId: string; chapterId: string }) {
+  const { state: s, actions } = useStore();
+  const { t, L, lang } = useT();
+  const uid = s.sessionUserId;
+  const m = s.materials.find(x => x.id === materialId);
+  const v = m && latest(m);
+  const ch = v?.chapters.find(c => c.id === chapterId);
+  const item = s.items.find(i => i.materialId === materialId && i.chapterId === chapterId && i.kind === 'chapter');
+  const p = item ? s.progress[uid]?.[item.id] : undefined;
+  const [videoSec, setVideoSec] = useState(0);
+  const [target, setTarget] = useState<string>('');
+  const isLearner = userById(s, uid)?.role === 'learner';
+
+  useEffect(() => { if (item && isLearner) actions.markChapterStarted(uid, item.id); }, [item?.id, uid]); // eslint-disable-line
+
+  if (!m || !v || !ch) return <Empty>{t('common.notFound')}</Empty>;
+  const idx = v.chapters.findIndex(c => c.id === chapterId);
+  const prev = v.chapters[idx - 1], next = v.chapters[idx + 1];
+  const mine = s.feedback.filter(f => f.userId === uid && f.materialId === materialId && f.chapterId === chapterId);
+
+  return (
+    <div className="learn">
+      <div className="stack">
+        <nav className="crumbs"><a href="#/course">{t('nav.course')}</a> › {L(m.subject)} › {L(m.title)}</nav>
+        <h1>{L(ch.title)}</h1>
+        <p className="muted small">{m.id} / v{v.version} / {t('learn.published')} {fmtDate(v.publishedAt, lang)}</p>
+        {v.version > 1 && <div className="callout info">{t('learn.revised', { v: v.version, note: L(v.note) })}{p?.status === 'done' && p.version && p.version < v.version && <> {t('learn.keptDone', { v: p.version })}</>}</div>}
+        {ch.elements.map(el => (
+          <Element key={el.id} el={el} onVideoTime={setVideoSec} onAsk={() => setTarget(el.id)} />
+        ))}
+        {item && isLearner && (
+          <div className="row gap wrap">
+            {p?.status === 'done'
+              ? <Badge tone="green">✓ {t('learn.done')} (v{p.version})</Badge>
+              : <button onClick={() => actions.markChapterDone(uid, item.id)}>{t('learn.complete')}</button>}
+          </div>
+        )}
+        <div className="row between">
+          {prev ? <a href={`#/learn/${m.id}/${prev.id}`}>← {L(prev.title)}</a> : <span />}
+          {next && <a href={`#/learn/${m.id}/${next.id}`}>{L(next.title)} →</a>}
+        </div>
+      </div>
+      {isLearner && (
+        <aside className="side">
+          <FeedbackBox materialId={m.id} chapterId={ch.id} elements={ch.elements} videoSec={videoSec} target={target} setTarget={setTarget} />
+          <Card title={t('fb.mine')}>
+            {mine.length ? <ul className="list compact">{mine.map(f => (
+              <li key={f.id} className="col">
+                <span><Badge tone={f.kind === 'memo' ? 'gray' : f.kind === 'question' ? 'blue' : 'violet'}>{t(`fb.${f.kind}`)}</Badge> <b>{f.kind !== 'memo' && f.id}</b> <span className="muted small">v{f.version}{f.videoSec !== undefined && ` / ${fmtTime(f.videoSec)}`}</span></span>
+                <span>{f.text}</span>
+                {f.reply && <span className="reply">↳ {f.reply.text}</span>}
+                {f.kind !== 'memo' && <span className="small"><Badge tone={f.status === 'reflected' ? 'green' : 'gray'}>{t(`fbs.${f.status}`)}{f.reflectedVersion && ` v${f.reflectedVersion}`}</Badge></span>}
+              </li>))}</ul> : <Empty>{t('common.none')}</Empty>}
+          </Card>
+        </aside>
+      )}
+    </div>
+  );
+}
+
+function Element({ el, onVideoTime, onAsk }: { el: ContentElement; onVideoTime: (s: number) => void; onAsk: () => void }) {
+  const { state: s, actions } = useStore();
+  const { t, L } = useT();
+  const [open, setOpen] = useState(false);
+  const rating = s.surveys.find(x => x.userId === s.sessionUserId && x.elementId === el.id)?.rating;
+  return (
+    <section className="element" id={el.id}>
+      <div className="el-head"><span className="el-type">{t(`el.${el.type}`)}</span><h3>{L(el.title)}</h3><button className="ghost small" onClick={onAsk} title={t('fb.here')}>💬</button></div>
+      {el.type === 'text' && L(el.body).split('\n').map((p, i) => <p key={i}>{p}</p>)}
+      {el.type === 'video' && <VideoPlayer el={el} onTime={onVideoTime} />}
+      {el.type === 'html' && el.html && <HtmlEmbed html={el.html} title={L(el.title)} />}
+      {el.type === 'pdf' && (
+        <div>
+          <button className="ghost" onClick={() => setOpen(o => !o)}>📄 {open ? t('common.close') : t('el.openPdf')}</button>
+          {open && <pre className="pdf">{L(el.body)}</pre>}
+        </div>
+      )}
+      {el.type === 'link' && <a href={el.url} target="_blank" rel="noreferrer noopener">{el.url} ↗</a>}
+      {el.type === 'test' && <a className="btn" href={`#/test/${el.refId}`}>{t('el.goTest')}</a>}
+      {el.type === 'assignment' && <a className="btn" href={`#/assignment/${el.refId}`}>{t('el.goAssignment')}</a>}
+      {el.type === 'survey' && (
+        <div className="row gap wrap"><span>{L(el.body)}</span>
+          {[1, 2, 3, 4, 5].map(n => <button key={n} className={rating === n ? '' : 'ghost'} onClick={() => actions.answerSurvey(el.id, n)} aria-pressed={rating === n}>{n}</button>)}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function FeedbackBox({ materialId, chapterId, elements, videoSec, target, setTarget }: {
+  materialId: string; chapterId: string; elements: ContentElement[]; videoSec: number; target: string; setTarget: (v: string) => void;
+}) {
+  const { actions } = useStore();
+  const { t, L } = useT();
+  const [kind, setKind] = useState<FeedbackKind>('question');
+  const [text, setText] = useState('');
+  const [sent, setSent] = useState('');
+  const el = elements.find(e => e.id === target) ?? elements.find(e => e.type === 'video') ?? elements[0];
+  const isVideo = el?.type === 'video';
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (target) ref.current?.focus(); }, [target]);
+  const send = () => {
+    if (!text.trim() || !el) return;
+    actions.addFeedback({ kind, materialId, chapterId, elementId: el.id, videoSec: isVideo ? videoSec : undefined, text: text.trim() });
+    setText('');
+    setSent(t(`fb.sent.${kind}`));
+  };
+  return (
+    <Card title={t('fb.title')}>
+      <div className="seg" role="radiogroup">
+        {(['memo', 'question', 'request'] as FeedbackKind[]).map(k => (
+          <button key={k} role="radio" aria-checked={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{t(`fb.${k}`)}</button>
+        ))}
+      </div>
+      <p className="muted small">{t(`fb.desc.${kind}`)}</p>
+      <label className="field">{t('fb.position')}
+        <select value={el?.id} onChange={e => setTarget(e.target.value)}>
+          {elements.map(e => <option key={e.id} value={e.id}>{L(e.title)}</option>)}
+        </select>
+      </label>
+      {isVideo && <p className="small">⏱ {t('fb.videoAt')} <b>{fmtTime(videoSec)}</b></p>}
+      <textarea ref={ref} rows={3} value={text} onChange={e => setText(e.target.value)} placeholder={t(`fb.ph.${kind}`)} maxLength={600} />
+      <button onClick={send} disabled={!text.trim()}>{t('fb.send')}</button>
+      {sent && <p className="ok small" role="status">{sent}</p>}
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------ test
+
+export function TestPage({ testId }: { testId: string }) {
+  const { state: s, actions } = useStore();
+  const { t, L, lang } = useT();
+  const uid = s.sessionUserId;
+  const test = s.tests.find(x => x.id === testId);
+  const mine = s.attempts.filter(a => a.userId === uid && a.testId === testId);
+  const active = mine.find(a => a.status === 'in_progress');
+  const submitted = mine.filter(a => a.status === 'submitted');
+  const best = bestAttempt(mine);
+  const [showResult, setShowResult] = useState<string | null>(null);
+  if (!test) return <Empty>{t('common.notFound')}</Empty>;
+  const left = test.maxAttempts - submitted.length;
+  const last = showResult ? s.attempts.find(a => a.id === showResult) : undefined;
+
+  if (active) return <TestRunner attemptId={active.id} onDone={id => setShowResult(id)} />;
+
+  return (
+    <div className="stack narrow">
+      <h1>{L(test.title)}</h1>
+      <div className="grid3">
+        <Stat label={t('test.pass')} value={`${test.passScore}`} sub={t('test.points')} />
+        <Stat label={t('test.attemptsLeft')} value={`${left} / ${test.maxAttempts}`} sub={t('test.noCountOnPause')} />
+        <Stat label={t('test.limit')} value={fmtTime(test.timeLimitSec)} sub={t('test.limitSub')} />
+      </div>
+      {last && (
+        <div className={`callout ${last.passed ? 'okbox' : 'warn'}`} role="status">
+          <b>{t('test.result', { score: last.score ?? 0 })} — {last.passed ? t('test.passed') : t('test.failed')}</b>
+          <ol className="explain">{test.questions.map((q, i) => (
+            <li key={q.id}>{last.answers[i] === q.answer ? '✓' : '✗'} {L(q.text)} <span className="muted small">{L(q.explanation)}</span></li>
+          ))}</ol>
+        </div>
+      )}
+      <div className="row gap wrap">
+        {left > 0 && !best?.passed && <button onClick={() => actions.startOrResume(testId)}>{submitted.length ? t('test.retake') : t('test.start')}</button>}
+        {best?.passed && <Badge tone="green">✓ {t('test.passedBest', { score: best.score ?? 0 })}</Badge>}
+        {left <= 0 && !best?.passed && <Badge tone="red">{t('test.noAttempts')}</Badge>}
+      </div>
+      <Card title={t('test.history')}>
+        {submitted.length ? (
+          <table><thead><tr><th>#</th><th>{t('test.submittedAt')}</th><th>{t('test.time')}</th><th>{t('test.score')}</th><th></th></tr></thead>
+            <tbody>{submitted.map((a, i) => (
+              <tr key={a.id}><td>{i + 1}</td><td>{fmtDateTime(a.submittedAt, lang)}</td><td>{fmtTime(a.elapsedSec)}</td><td>{a.score} {a.passed ? '✓' : ''}</td><td>{a.id === best?.id && <Badge tone="green">{t('test.adopted')}</Badge>}</td></tr>
+            ))}</tbody></table>
+        ) : <Empty>{t('test.noHistory')}</Empty>}
+        <p className="muted small">{t('test.ruleBest')}</p>
+      </Card>
+    </div>
+  );
+}
+
+function TestRunner({ attemptId, onDone }: { attemptId: string; onDone: (id: string) => void }) {
+  const { state: s, actions } = useStore();
+  const { t, L } = useT();
+  const a = s.attempts.find(x => x.id === attemptId)!;
+  const test = s.tests.find(x => x.id === a.testId)!;
+  const [elapsed, setElapsed] = useState(a.elapsedSec);
+  const [resumed] = useState(() => a.elapsedSec > 0 || a.answers.some(x => x !== null));
+  const elapsedRef = useRef(elapsed);
+  elapsedRef.current = elapsed;
+  // Time only runs while the test is on screen; saved every few seconds and on leave.
+  useEffect(() => {
+    const id = setInterval(() => setElapsed(e => e + 1), 1000);
+    const save = setInterval(() => actions.saveAttempt(attemptId, { elapsedSec: elapsedRef.current }), 3000);
+    return () => { clearInterval(id); clearInterval(save); actions.saveAttempt(attemptId, { elapsedSec: elapsedRef.current }); };
+  }, [attemptId]); // eslint-disable-line
+  const remaining = test.timeLimitSec - elapsed;
+  useEffect(() => { if (remaining <= 0) { actions.submitAttempt(attemptId); onDone(attemptId); } }, [remaining <= 0]); // eslint-disable-line
+  const q = test.questions[a.current];
+  const answered = a.answers.filter(x => x !== null).length;
+  const setAnswer = (i: number) => { const ans = [...a.answers]; ans[a.current] = i; actions.saveAttempt(attemptId, { answers: ans }); };
+  return (
+    <div className="stack narrow">
+      <div className="row between wrap">
+        <h1>{L(test.title)}</h1>
+        <span className={`timer ${remaining < 60 ? 'red' : ''}`}>⏱ {fmtTime(Math.max(0, remaining))}</span>
+      </div>
+      {resumed && <div className="callout info">{t('test.resumed')}</div>}
+      <div className="qnav">{test.questions.map((_, i) => (
+        <button key={i} className={`${i === a.current ? 'on' : ''} ${a.answers[i] !== null ? 'answered' : ''}`} onClick={() => actions.saveAttempt(attemptId, { current: i })} aria-label={`Q${i + 1}`}>{i + 1}</button>
+      ))}</div>
+      <Card title={`Q${a.current + 1}. ${L(q.text)}`}>
+        <div className="choices" role="radiogroup">
+          {q.choices.map((c, i) => (
+            <label key={i} className={`choice ${a.answers[a.current] === i ? 'on' : ''}`}>
+              <input type="radio" name={q.id} checked={a.answers[a.current] === i} onChange={() => setAnswer(i)} /> {L(c)}
+            </label>
+          ))}
+        </div>
+      </Card>
+      <div className="row between wrap gap">
+        <button className="ghost" onClick={() => { location.hash = '#/home'; }}>{t('test.pause')}</button>
+        <div className="row gap">
+          {a.current > 0 && <button className="ghost" onClick={() => actions.saveAttempt(attemptId, { current: a.current - 1 })}>←</button>}
+          {a.current < test.questions.length - 1
+            ? <button onClick={() => actions.saveAttempt(attemptId, { current: a.current + 1 })}>{t('test.next')} →</button>
+            : <button onClick={() => { if (answered < test.questions.length && !confirm(t('test.confirmUnanswered'))) return; actions.submitAttempt(attemptId); onDone(attemptId); }}>{t('test.submit')}</button>}
+        </div>
+      </div>
+      <p className="muted small">{t('test.pauseHint')}</p>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------ assignment
+
+export function AssignmentPage({ assignmentId }: { assignmentId: string }) {
+  const { state: s, actions } = useStore();
+  const { t, L, lang } = useT();
+  const uid = s.sessionUserId;
+  const mine = s.submissions.filter(x => x.userId === uid && x.assignmentId === assignmentId).sort((a, b) => b.revision - a.revision);
+  const latestSub = mine[0];
+  const canSubmit = !latestSub || latestSub.review.status === 'returned';
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const submit = (name: string, size: number) => {
+    if (busy || !canSubmit) return;
+    setBusy(true);
+    actions.submitReport(assignmentId, name, size);
+    setTimeout(() => setBusy(false), 800);
+  };
+  const onFile = (f?: File) => {
+    setErr('');
+    if (!f) return;
+    if (f.type !== 'application/pdf' && !f.name.toLowerCase().endsWith('.pdf')) return setErr(t('as.onlyPdf'));
+    if (f.size > 10 * 1024 * 1024) return setErr(t('as.tooBig'));
+    submit(f.name, f.size);
+  };
+
+  return (
+    <div className="stack narrow">
+      <nav className="crumbs"><a href="#/learn/MAT-000123/ch2">{t('as.back')}</a></nav>
+      <h1>{t('as.title')} <span className="muted small">F1-P01</span></h1>
+      <p>{t('as.lead')}</p>
+      <ul className="small muted"><li>{t('as.rule1')}</li><li>{t('as.rule2')}</li><li>{t('as.rule3')}</li></ul>
+
+      {canSubmit ? (
+        <Card title={latestSub ? t('as.resubmit') : t('as.submit')}>
+          {latestSub?.review.status === 'returned' && <div className="callout warn">{t('as.returned')}：{latestSub.review.comment}</div>}
+          <div className="row gap wrap">
+            <button onClick={() => submit(`connectivity_report_v${mine.length + 1}.pdf`, 214_000 + mine.length * 9000)} disabled={busy}>
+              {t('as.sample', { n: mine.length + 1 })}
+            </button>
+            <button className="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>{t('as.choose')}</button>
+            <input ref={fileRef} type="file" accept="application/pdf,.pdf" hidden onChange={e => onFile(e.target.files?.[0])} />
+          </div>
+          {err && <p className="err" role="alert">{err}</p>}
+          <label className="row gap small muted"><input type="checkbox" checked={s.aiFailNext} onChange={e => actions.setAiFailNext(e.target.checked)} /> {t('as.failNext')}</label>
+        </Card>
+      ) : (
+        <div className={`callout ${latestSub.review.status === 'approved' ? 'okbox' : 'info'}`}>
+          {latestSub.review.status === 'approved' ? t('as.approved') : t('as.waiting')}
+        </div>
+      )}
+
+      {mine.map(x => (
+        <Card key={x.id} title={<>{x.id} <span className="muted small">{t('as.rev', { n: x.revision })} / {x.fileName}</span></>}
+          actions={<Badge tone={x.review.status === 'approved' ? 'green' : x.review.status === 'returned' ? 'amber' : 'blue'}>{t(`rv.${x.review.status}`)}</Badge>}>
+          <AiPanel ai={x.ai} />
+          {x.review.at && <p className="small"><b>{t('as.instructor')}</b>：{L(userById(s, x.review.by ?? '')?.name)} / {fmtDateTime(x.review.at, lang)}{x.review.comment && ` / ${x.review.comment}`}</p>}
+          <p className="muted small">{t('as.submittedAt')} {fmtDateTime(x.submittedAt, lang)}</p>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+export function AiPanel({ ai }: { ai: import('../types').AiReview }) {
+  const { t, L } = useT();
+  if (ai.status === 'running') return <div className="ai running" role="status"><span className="spinner" /> {t('ai.running')}</div>;
+  if (ai.status === 'failed') return <div className="ai failed">{t('ai.failed')}</div>;
+  return (
+    <div className="ai">
+      <div className="row gap"><GradeBadge grade={ai.grade} /><div><b>{t('ai.grade')} {ai.grade}</b> <span className="muted">({ai.percent}%)</span><div className="muted small">{t('ai.scale')}</div></div></div>
+      <p><b>{t('ai.good')}</b> {L(ai.good)}</p>
+      <p><b>{t('ai.improve')}</b> {L(ai.improve)}</p>
+      <p className="muted small">{t('ai.note')}</p>
+    </div>
+  );
+}
+
+export function ExtraPage({ id }: { id: string }) {
+  const { state: s, actions } = useStore();
+  const { t, L, lang } = useT();
+  const x = s.extras.find(e => e.id === id && e.userId === s.sessionUserId);
+  if (!x) return <Empty>{t('common.notFound')}</Empty>;
+  return (
+    <div className="stack narrow">
+      <p className="eyebrow">{t('extra.eyebrow')}</p>
+      <h1>{L(x.title)}</h1>
+      <p className="muted">{t('common.due')} {fmtDate(x.due, lang)} / {t('extra.assignedBy', { name: L(userById(s, x.assignedBy)?.name) })}</p>
+      <div className="callout info">{t('extra.note')}</div>
+      <HtmlEmbed html={DRILL.html} title={L(x.title)} height={260} />
+      <p><a href="#/learn/MAT-000123/ch2">{t('extra.backToChapter')}</a></p>
+      {x.status === 'done' ? <Badge tone="green">✓ {t('extra.done')}</Badge> : <button onClick={() => actions.completeExtra(x.id)}>{t('extra.complete')}</button>}
+    </div>
+  );
+}
+
+export function History() {
+  const { state: s } = useStore();
+  const { t, L } = useT();
+  const uid = s.sessionUserId;
+  return (
+    <div className="stack">
+      <h1>{t('nav.history')}</h1>
+      <Card title={t('hist.items')}>
+        <table><thead><tr><th>{t('hist.item')}</th><th>{t('hist.status')}</th><th>{t('hist.version')}</th><th>{t('hist.day')}</th></tr></thead>
+          <tbody>{s.items.map(i => {
+            const b = bucketOf(s, uid, i);
+            return <tr key={i.id}><td>{L(i.title)}</td><td><BucketBadge bucket={b.bucket} days={b.overdueDays} /></td><td>{b.p.version ? `v${b.p.version}` : ''}</td><td>{b.p.doneDay ?? ''}</td></tr>;
+          })}</tbody></table>
+        <p className="muted small">{t('hist.note')}</p>
+      </Card>
+    </div>
+  );
+}
