@@ -404,7 +404,7 @@ export function Catalog() {
 
 // ================================================================ requirements ↔ design
 
-type ReqState = 'demo' | 'decide';
+type ReqState = 'demo' | 'decide' | 'decided';
 interface Req { role: Role; need: L; screen: string; fids: string; aws: L; state: ReqState; note?: L }
 const r = (role: Role, ja: string, en: string, screen: string, fids: string, aja: string, aen: string, state: ReqState = 'demo', nja?: string, nen?: string): Req =>
   ({ role, need: { ja, en }, screen, fids, aws: { ja: aja, en: aen }, state, note: nja ? { ja: nja, en: nen ?? nja } : undefined });
@@ -418,22 +418,24 @@ const REQS: Req[] = [
   r('learner', '進捗・成績の予実差が見えて、頑張りたくなる', 'Plan vs actual that motivates', '/growth', 'F099', '予実・着地は SQL ビュー。励ましの文はルールで生成（AI不要）', 'SQL views for plan/actual/landing; encouragement by rules (no AI)'),
   r('learner', '計画の基準は「研修」か「キャリア/ラーニングパス」を選べる', 'Plan basis: training or career/learning path', '/path', 'F098', '受講生ごとの計画設定テーブル', 'Per-learner plan settings table'),
   r('learner', '新卒と中途を分けない', 'No split between new grads and mid-career', '/home', 'F097 F003', '同じ画面・同じデータ。管理側で必要なら「中途入社」タグで絞り込むだけ', 'Same screens and data; filter by a tag if needed'),
+  r('instructor', 'サマリの数字・グラフ・アラートから対象の人・項目へ飛べる', 'Every summary number, chart and alert opens what it counts', '/grades', 'F101 F100', '画面のリンクに絞り込み条件を載せ、一覧 API に同じ条件を渡すだけ（集計と一覧で同じ SQL 条件を共有）', 'Links carry the filter; the list API takes the same condition (shared SQL predicate for count and list)'),
+  r('executive', '予実の実績から対象の受講生へ', 'From an actual figure to the learners behind it', '/kpi', 'F094 F105', '同上。部長は担当組織の範囲だけ（権限判定）', 'Same; dept heads see their organisation only (permission check)'),
   r('instructor', '承認待ちを前面に', 'Pending approvals up front', '/teach', 'F100', '提出テーブルの状態で抽出', 'Filtered by submission status'),
-  r('instructor', '遅れなどのアラートを受講生ごとに', 'Per-learner alerts (behind etc.)', '/teach', 'F100', '夜間集計＋閾値は設定テーブル', 'Nightly aggregation; thresholds in a settings table', 'decide', 'アラートの閾値（いまは3日遅れ・70点未満・C/E評価など）', 'Thresholds (now 3 days late, <70, grade C/E…)'),
+  r('instructor', '遅れなどのアラートを受講生ごとに', 'Per-learner alerts (behind etc.)', '/teach', 'F100', '夜間集計＋閾値は設定テーブル', 'Nightly aggregation; thresholds in a settings table', 'decided', '決定：テスト6割未満でアラート（ほか3日遅れ・C/E評価・返却）。数字は設定で変更可', 'Decided: alert below 60% on tests (plus 3 days late, grade C/E, returned); adjustable in settings'),
   r('instructor', '受講生のコメントをつかみやすく・返信・講師間で共有', 'See learner comments, reply, share among instructors', '/learner/L001', 'F102', 'RDS のメッセージ・メモテーブル＋LMS内通知。即時性が要るなら WebSocket', 'RDS messages/notes + in-app notices; WebSocket only if real-time is needed', 'decide', 'やりとりを他の講師にどこまで見せるか', 'How far other instructors may see threads'),
   r('instructor', 'カリキュラムへの修正フィードバック', 'Feedback on curriculum', '/questions', 'F015 F026', '質問に教材の版・秒数を記録し、教材開発へ回送', 'Questions keep version and second; forwarded to developers'),
   r('instructor', '開発中の教材にコメント（レビュー）', 'Comment on draft content', '/draft-review', 'F103', '段落IDつきコメントテーブル', 'Comments keyed by paragraph ID'),
   r('instructor', '全体と個人の成績・進捗を細かく', 'Detailed scores and progress, group and individual', '/grades', 'F101', 'SQL 集計。担当範囲は権限判定で絞る', 'SQL aggregates, scoped by the permission check'),
   r('developer', 'レビュー依頼の進捗', 'Review request progress', '/board', 'F104', '教材の版の状態遷移（下書き→レビュー→承認→公開）', 'Version state machine (draft → review → approved → published)'),
   r('developer', '成績・進捗を同じ粒度で（匿名）', 'Same scores/progress view (anonymous)', '/grades', 'F101', '同じ API を匿名化して返す', 'Same API, anonymised'),
-  r('developer', 'できたものをそのまま LMS に', 'Publish finished content straight to the LMS', '/board', 'F104', '公開は Lambda のトランザクション＋S3 に版で保存＋CloudFront の無効化', 'Lambda transaction + versioned S3 + CloudFront invalidation', 'decide', '公開の最終承認者（教材開発のみ／講師も）', 'Who gives final approval to publish'),
-  r('executive', '費用の予算・実績・読み（着地）', 'Cost budget, actual and landing', '/finance', 'F105', '予算・費用は経理CSVを取込（S3→Lambda→RDS）。着地は実績ペースから算出', 'Budget and spend imported from finance CSV (S3 → Lambda → RDS); landing from pace', 'decide', '「読み」を自動計算だけにするか、人が書き換えるか', 'Landing: computed only, or editable by people'),
+  r('developer', 'できたものをそのまま LMS に', 'Publish finished content straight to the LMS', '/board', 'F104', '公開は Lambda のトランザクション＋S3 に版で保存＋CloudFront の無効化', 'Lambda transaction + versioned S3 + CloudFront invalidation', 'decided', '決定：最終承認・公開は開発責任者', 'Decided: the development lead gives final approval and publishes'),
+  r('executive', '費用の予算・実績・読み（着地）', 'Cost budget, actual and landing', '/finance', 'F105', '予算・費用は経理CSVを取込（S3→Lambda→RDS）。着地は実績ペースから算出', 'Budget and spend imported from finance CSV (S3 → Lambda → RDS); landing from pace', 'decided', '決定：読みは自動計算のみ（当面、人の操作は不要）', 'Decided: readings are automatic only (no manual edits for now)'),
   r('executive', '修了・成績・充足・視聴・満足・改善の予実と着地', 'Plan/actual/landing for completion, scores, coverage, viewing, satisfaction, improvement', '/finance', 'F105 F094', '受講記録から SQL で集計。重い集計は夜間に EventBridge で作成', 'SQL from learning records; heavy ones built nightly by EventBridge'),
-  r('executive', '投資効果＝配属単価（引き出して見せる程度）', 'ROI = placement unit price (on demand)', '/finance', 'F105', '人事・営業データの CSV 取込。部長だけが見られる', 'HR/sales CSV import; dept heads only', 'decide', '配属単価データの出どころと更新頻度', 'Source and refresh of placement price data'),
+  r('executive', '投資効果＝配属単価（引き出して見せる程度）', 'ROI = placement unit price (on demand)', '/finance', 'F105', '人事・営業データの CSV 取込。部長だけが見られる', 'HR/sales CSV import; dept heads only', 'decided', '決定：営業システムから週次で CSV 取込', 'Decided: weekly CSV import from the sales system'),
   r('executive', '年次・四半期・月次・週次／部署別・研修別、年度は1月始まり', 'Year/quarter/month/week; by dept/training; FY starts January', '/finance', 'F105', '期間の区切りと年度開始月は設定値', 'Period buckets and FY start are settings'),
   r('sales', '担当の一覧・サマリ・比較（遅れている／良い）', 'Account list, summary, compare (behind / promising)', '/accounts', 'F106', 'SQL 集計＋印の判定ルール（設定値）', 'SQL aggregates + flag rules (settings)'),
   r('sales', '提案資料を厚く', 'Richer proposals', '/proposal/L001', 'F107', '推薦文は Bedrock、印刷はブラウザ印刷（必要ならPDF生成）', 'Recommendation via Bedrock; browser print (PDF later if needed)', 'decide', '提案資料の既定の掲載項目', 'Default items in a proposal'),
-  r('admin', '研修実施の管理・作成・修正', 'Manage, create and edit training runs', '/cohorts', 'F031 F108', '研修マスタ・実施回テーブル。講師の重複は SQL で検出、変更通知は SQS', 'Master and run tables; clashes via SQL, change notices via SQS', 'decide', '申込（応募）と実施回の定員・待機の連動、マスタ変更の受講生画面への反映', 'Link applications to runs (seats, waitlist); reflect master edits to learner pages'),
+  r('admin', '研修実施の管理・作成・修正', 'Manage, create and edit training runs', '/cohorts', 'F031 F108', '研修マスタ・実施回テーブル。講師の重複は SQL で検出、変更通知は SQS', 'Master and run tables; clashes via SQL, change notices via SQS', 'decided', '決定：申込（応募）と実施回は連動させない。申込数は実施回で手入力', 'Decided: applications are not linked to runs; enrolment is entered on the run'),
   r('admin', 'グループ・ロールは階層でなくタグで', 'Groups and roles as tags, not a hierarchy', '/users', 'F003 F059 F091', 'ユーザー×タグの多対多テーブル。権限は役割タグ×操作×範囲の表', 'User–tag many-to-many; permissions = role tag × action × scope', 'decide', '所属・開講回タグを手で外せるようにするか', 'Whether HR/cohort tags may be removed by hand'),
   r('admin', '運用担当は置かず、講師・管理に寄せる', 'No separate operations role', '/roles', 'F059', '役割タグの組み合わせで表現', 'Expressed with role tag combinations'),
 ];
@@ -445,10 +447,10 @@ const FEAS: { area: L; aws: string; level: 'ok' | 'mid' | 'care'; note: L }[] = 
   { area: { ja: 'キャリアパス〜科目の階層', en: 'Career path → subject hierarchy' }, aws: 'RDS (masters)', level: 'ok', note: { ja: '誰がパスを保守するかの運用決め', en: 'Decide who maintains paths' } },
   { area: { ja: 'コメント・スレッド・共有メモ', en: 'Comments, threads, shared notes' }, aws: 'RDS + in-app notices; API GW WebSocket if real-time', level: 'ok', note: { ja: '即時表示が必須でなければ WebSocket は不要', en: 'No WebSocket unless instant display is required' } },
   { area: { ja: '教材レビュー・ボード・直接公開', en: 'Content review, board, direct publish' }, aws: 'RDS (state machine) / S3 versioning / CloudFront invalidation', level: 'ok', note: { ja: '公開済みの版は書き換えない原則のまま実現できる', en: 'Fits the immutable-version rule' } },
-  { area: { ja: '部長の予実・投資効果', en: 'Dept head plan vs actual, ROI' }, aws: 'RDS + CSV import (S3 → Lambda); QuickSight optional', level: 'mid', note: { ja: '予算・費用・配属単価のデータ連携（出どころ・頻度）が前提', en: 'Depends on budget, spend and placement data feeds' } },
+  { area: { ja: '部長の予実・投資効果', en: 'Dept head plan vs actual, ROI' }, aws: 'RDS + CSV import (S3 → Lambda); QuickSight optional', level: 'mid', note: { ja: '予算・費用は経理 CSV、配属単価は営業システムから週次 CSV（決定）。読みは自動計算のみ', en: 'Budget and spend from finance CSV; placement rates weekly CSV from sales (decided). Readings automatic only' } },
   { area: { ja: '営業の一覧・比較・提案資料', en: 'Sales list, compare, proposals' }, aws: 'RDS / Bedrock / browser print (Lambda PDF optional)', level: 'mid', note: { ja: '社外に出す資料は個人情報のマスキングと承認が必要', en: 'Client-facing output needs masking and approval' } },
   { area: { ja: 'タグ・役割・権限', en: 'Tags, roles, permissions' }, aws: 'RDS (many-to-many) / Lambda authorizer', level: 'ok', note: { ja: '自動付与ルールは日次バッチ（EventBridge）で十分', en: 'Auto-tag rules run fine as a daily batch' } },
-  { area: { ja: '研修実施・研修マスタ', en: 'Training runs and masters' }, aws: 'RDS / SQS (notices)', level: 'ok', note: { ja: '申込・待機との連動は追加開発', en: 'Linking applications and waitlists is extra work' } },
+  { area: { ja: '研修実施・研修マスタ', en: 'Training runs and masters' }, aws: 'RDS / SQS (notices)', level: 'ok', note: { ja: '申込とは連動させない（決定）。連動させる場合は追加開発', en: 'Not linked to applications (decided); linking would be extra work' } },
   { area: { ja: 'ライブ・在席', en: 'Live sessions, presence' }, aws: 'Teams link (recommended) / API GW WebSocket / Chime SDK', level: 'mid', note: { ja: '自前の映像配信は高コスト。Teams 連携を推奨', en: 'Own video streaming is costly; Teams integration recommended' } },
   { area: { ja: '仮想ラボ（実機演習）', en: 'Virtual labs' }, aws: 'Separate AWS account / time-boxed resources / Budgets', level: 'care', note: { ja: '費用上限と自動片付けが必須。P3 で個別に判断', en: 'Needs hard cost caps and auto clean-up; decide in P3' } },
   { area: { ja: 'SCORM・LTI（外部教材）', en: 'SCORM, LTI (external content)' }, aws: 'Lambda / S3', level: 'mid', note: { ja: '対応する規格と外部教材の範囲次第', en: 'Depends on standards and content in scope' } },
@@ -500,7 +502,7 @@ export function Requirements() {
             <td>{L(x.need)}</td>
             <td className="small"><button className="link" onClick={() => enter(ROLE_PERSONA[x.role], x.screen)}>{x.screen}</button><div className="fid">{x.fids}</div></td>
             <td className="small">{L(x.aws)}</td>
-            <td className="small">{x.state === 'demo' ? <span className="ok-text">{tt('デモ済', 'In demo')}</span> : <><span className="warn-text">{tt('デモ済・要決定', 'In demo · to decide')}</span><div className="muted">{x.note && L(x.note)}</div></>}</td>
+            <td className="small">{x.state === 'demo' ? <span className="ok-text">{tt('デモ済', 'In demo')}</span> : x.state === 'decided' ? <><span className="ok-text">{tt('デモ済・決定済', 'In demo · decided')}</span><div className="muted">{x.note && L(x.note)}</div></> : <><span className="warn-text">{tt('デモ済・要決定', 'In demo · to decide')}</span><div className="muted">{x.note && L(x.note)}</div></>}</td>
           </tr>)}</tbody></table></div>
       </section>
 
@@ -526,6 +528,8 @@ export function Requirements() {
           <li><b>{tt('デモナビのガイドを登場人物ごとに分けるか', 'Split the demo guide per character')}</b> <span className="muted small">— {tt('PoC のみ', 'PoC only')}</span></li>
           <li><b>{tt('保存期間・同時接続の想定・性能の閾値・費用の上限・運用責任者', 'Retention, concurrency, performance thresholds, budget cap, owner')}</b> <span className="muted small">— {tt('アーキテクチャの未決', 'Open architecture items')}</span></li>
         </ol>
+        <h3>{tt('決まったこと', 'Decided')}</h3>
+        <ul className="plain decide-list">{REQS.filter(x => x.state === 'decided').map((x, i) => <li key={i}><span className={`role-dot r-${x.role}`} /><b>{x.note && L(x.note).replace(/^決定：|^Decided: /, '')}</b> <span className="muted small">— {L(x.need)}</span></li>)}</ul>
       </section>
     </div>
   );

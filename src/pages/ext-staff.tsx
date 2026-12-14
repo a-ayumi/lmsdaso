@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { addDays, bucketOf, download, fmtDate, fmtDateTime, isComplete, latest, learners, toCsv, userById } from '../logic';
 import { Badge, Bar, Card, Empty, Modal, PageHead, Stat, Tabs } from '../components/ui';
 import { Icon } from '../components/icons';
+import { q as qp, to } from '../nav';
 import { DemoNote } from '../components/demo';
 import { APPS_KEY, QUALS_KEY, Radar, SEED_APPS, SEED_QUALS, TRAININGS, type Application } from './ext-learner';
 import type { L, Role } from '../types';
@@ -324,7 +325,7 @@ export function Users() {
   const { L, tt } = useT();
   const [tab, setTab] = useState<'users' | 'tags' | 'bulk' | 'quals' | 'moves'>('users');
   const [q, setQ] = useState('');
-  const [filter, setFilter] = useState<string[]>([]);
+  const [filter, setFilter] = useState<string[]>(() => qp('tag') ? [qp('tag')] : []);
   const [sel, setSel] = useState<string[]>([]);
   const [pick, setPick] = useState('');
   const [manual, setManual] = useKV<Record<string, string[]>>('tags:user', SEED_USER_TAGS);
@@ -451,7 +452,7 @@ export function Roles() {
       <PageHead title={tt('役割タグと権限', 'Role tags & permissions')} route="/roles" lead={tt('役割はユーザーに付けるタグです。1人に複数付けられ、権限はその合計になります。範囲は担当開講回・組織・教材で絞り、署名URL・検索・出力・AIにも同じ判定を使います。', 'Roles are tags on users. Several can be combined; permissions add up. Scope is limited by cohort, organisation and material, and the same check applies to signed URLs, search, exports and AI.')} />
       <Card>
         <div className="scroll"><table className="perm"><thead><tr><th>{tt('役割タグ', 'Role tag')}</th><th>{tt('人数', 'People')}</th><th>{tt('範囲', 'Scope')}</th>{cols.map(c => <th key={c}>{c}</th>)}</tr></thead>
-          <tbody>{rows.map(([r, sc, v]) => <tr key={r}><td><span className="tag role">{L(ROLE_TAG[r])}</span></td><td className="num">{n(r)}</td><td className="small">{sc}</td>{v.map((c, i) => <td key={i} className={c === '○' ? 'yes' : c === '—' ? 'no' : 'part'}>{c}</td>)}</tr>)}</tbody></table></div>
+          <tbody>{rows.map(([r, sc, v]) => <tr key={r}><td><span className="tag role">{L(ROLE_TAG[r])}</span></td><td className="num">{n(r) ? <a className="cell-link" href={to('/users', { tag: `role:${r}` })} title={tt('この役割タグの人を一覧で見る', 'List people with this tag')}>{n(r)}</a> : 0}</td><td className="small">{sc}</td>{v.map((c, i) => <td key={i} className={c === '○' ? 'yes' : c === '—' ? 'no' : 'part'}>{c}</td>)}</tr>)}</tbody></table></div>
         <p className="muted small">{tt('広い範囲への必須割当や、複数人に効く例外ルールは、別の担当者の確認を必須にします。', 'Wide mandatory assignments and exception rules affecting many people require a second person to confirm.')}</p>
       </Card>
       {multi.length > 0 && <Card title={tt('複数の役割タグを持つ人', 'People with several role tags')}>

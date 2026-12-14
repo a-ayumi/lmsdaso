@@ -62,19 +62,22 @@ export type AlertKind = 'late' | 'stalled' | 'lowScore' | 'returned' | 'lowGrade
 export interface LearnerAlert { uid: string; kind: AlertKind; days?: number; detail: string }
 
 /** Alerts for an instructor: who needs a word today. */
+/** Alert thresholds (production: settings table). Low score = below 60% (decided). */
+export const ALERT = { lateDays: 3, lowScore: 60, stalledAfterDay: 7, stalledMaxDone: 3 };
+
 export function alertsFor(s: State, uids: string[]): LearnerAlert[] {
   const out: LearnerAlert[] = [];
   uids.forEach(uid => {
     const late = s.items.map(i => ({ i, b: bucketOf(s, uid, i) })).filter(x => x.b.bucket === 'overdue');
     const worst = late.sort((a, b) => b.b.overdueDays - a.b.overdueDays)[0];
-    if (worst && worst.b.overdueDays >= 3) out.push({ uid, kind: 'late', days: worst.b.overdueDays, detail: worst.i.id });
+    if (worst && worst.b.overdueDays >= ALERT.lateDays) out.push({ uid, kind: 'late', days: worst.b.overdueDays, detail: worst.i.id });
     const sc = bestScore(s, uid);
-    if (sc !== undefined && sc < 70) out.push({ uid, kind: 'lowScore', detail: String(sc) });
+    if (sc !== undefined && sc < ALERT.lowScore) out.push({ uid, kind: 'lowScore', detail: String(sc) });
     const g = lastGrade(s, uid);
     if (g.grade === 'C' || g.grade === 'E') out.push({ uid, kind: 'lowGrade', detail: g.grade });
     if (g.review === 'returned') out.push({ uid, kind: 'returned', detail: '' });
     const p = paceOf(s, uid);
-    if (p.day > 7 && p.done <= 3 && !worst) out.push({ uid, kind: 'stalled', detail: String(p.done) });
+    if (p.day > ALERT.stalledAfterDay && p.done <= ALERT.stalledMaxDone && !worst) out.push({ uid, kind: 'stalled', detail: String(p.done) });
   });
   return out;
 }

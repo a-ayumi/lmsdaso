@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { flashTo, q } from '../nav';
 import { useStore } from '../store';
 import { useT } from '../i18n';
 import { addDays, bucketOf, download, fmtDate, fmtDateTime, learners, toCsv, userById, type Bucket } from '../logic';
@@ -12,8 +13,9 @@ export function OpsProgress() {
   const { state: s, actions } = useStore();
   const { t, L, lang } = useT();
   const [cohort, setCohort] = useState('C2701');
-  const [itemId, setItemId] = useState('I03');
-  const [bucket, setBucket] = useState<Bucket | 'all'>('overdue');
+  const [itemId, setItemId] = useState(() => q('item') || 'I03');
+  const [bucket, setBucket] = useState<Bucket | 'all'>(() => (q('b') as Bucket) || 'overdue');
+  const pick = (id: string, b: Bucket | 'all') => { setItemId(id); setBucket(b); setSel(new Set()); setTimeout(() => flashTo('ops-list'), 30); };
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState(false);
   const [due, setDue] = useState(7);
@@ -67,7 +69,7 @@ export function OpsProgress() {
             <tbody>{summary.map(({ i, c }) => (
               <tr key={i.id} className={i.id === itemId ? 'sel' : ''}>
                 <td><b>{i.id}</b> {L(i.title)}</td><td>{t('ops.day', { n: i.standardDay })}</td>
-                <td>{c.done}</td><td>{c.awaiting}</td><td className={c.overdue ? 'red-text' : ''}>{c.overdue}</td><td>{c.in_time + c.not_open}</td>
+                <td><button className="cell-link" onClick={() => pick(i.id, 'done')}>{c.done}</button></td><td><button className="cell-link" onClick={() => pick(i.id, 'awaiting')}>{c.awaiting}</button></td><td className={c.overdue ? 'red-text' : ''}><button className="cell-link" onClick={() => pick(i.id, 'overdue')}>{c.overdue}</button></td><td><button className="cell-link" onClick={() => pick(i.id, 'in_time')}>{c.in_time + c.not_open}</button></td>
                 <td><button className="ghost small" onClick={() => { setItemId(i.id); setBucket('overdue'); setSel(new Set()); }}>{t('ops.show')}</button></td>
               </tr>
             ))}</tbody>
@@ -76,7 +78,7 @@ export function OpsProgress() {
         <p className="muted small">{t('ops.awaitingNote')}</p>
       </Card>
 
-      <Card title={<>{itemId} {L(item.title)}</>} actions={
+      <Card id="ops-list" title={<>{itemId} {L(item.title)}</>} actions={
         <select value={bucket} onChange={e => { setBucket(e.target.value as Bucket | 'all'); setSel(new Set()); }} aria-label={t('ops.filter')}>
           <option value="all">{t('common.all')}</option>
           {(['overdue', 'awaiting', 'in_time', 'done'] as Bucket[]).map(b => <option key={b} value={b}>{t(`b.${bucketKey(b)}`)}</option>)}

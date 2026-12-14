@@ -24,6 +24,7 @@ import { Palette, type PaletteEntry } from './components/palette';
 import { Badge } from './components/ui';
 import { screenAbout } from './content/screens';
 import { Toaster } from './toast';
+import { flashTo } from './nav';
 
 function useHash() {
   const [h, setH] = useState(location.hash || '');
@@ -260,7 +261,15 @@ function Tour({ open, setOpen, path, section, page, blocked }: { open: boolean; 
 export default function App() {
   const { state: s, actions } = useStore();
   const { t, L, tt, lang } = useT();
-  const path = useHash();
+  const full = useHash();
+  const path = full.split('?')[0];
+  useEffect(() => {
+    const at = new URLSearchParams(full.split('?')[1] ?? '').get('at');
+    if (!at) return;
+    let n = 0;
+    const tick = () => { if (!flashTo(at) && n++ < 10) setTimeout(tick, 80); };
+    setTimeout(tick, 60);
+  }, [full]);
   const me = userById(s, s.sessionUserId)!;
   const [pal, setPal] = useState(false);
   const [tourOpen, setTourOpen] = useState(() => { const v = localStorage.getItem('lmsdaso:tourOpen'); return v === null ? false : v !== '0'; });

@@ -5,9 +5,9 @@ import { fmtTime, type Bucket } from '../logic';
 import type { AiGrade, ContentElement } from '../types';
 import { featuresFor, PHASE_LABEL, type Phase } from '../content/features';
 
-export function Card({ title, actions, children, className = '' }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, actions, children, className = '', id }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`card ${className}`}>
+    <section className={`card ${className}`} id={id}>
       {(title || actions) && <div className="card-head">{title && <h2>{title}</h2>}{actions && <div className="row gap">{actions}</div>}</div>}
       {children}
     </section>
@@ -41,14 +41,20 @@ export function Bar({ value, max = 100, tone = 'accent' }: { value: number; max?
   return <div className="bar" role="progressbar" aria-valuenow={value} aria-valuemax={max}><div className={`bar-fill ${tone}`} style={{ width: `${w}%` }} /></div>;
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: string }) {
-  return (
-    <div className={`stat ${tone ?? ''}`}>
-      <div className="stat-label">{label}</div>
-      <div className="stat-value">{value}</div>
-      {sub && <div className="stat-sub">{sub}</div>}
-    </div>
-  );
+/** A summary number. With `href` it links to what it counts. */
+export function Stat({ label, value, sub, tone, href }: { label: string; value: ReactNode; sub?: ReactNode; tone?: string; href?: string }) {
+  const body = <>
+    <div className="stat-label">{label}{href && <span className="stat-go" aria-hidden>→</span>}</div>
+    <div className="stat-value">{value}</div>
+    {sub && <div className="stat-sub">{sub}</div>}
+  </>;
+  return href ? <a className={`stat is-link ${tone ?? ''}`} href={href}>{body}</a> : <div className={`stat ${tone ?? ''}`}>{body}</div>;
+}
+
+/** Shows the active drill-down filter with a way out. */
+export function FilterNote({ label, onClear }: { label: ReactNode; onClear: () => void }) {
+  const { L } = useT();
+  return <div className="filter-note" role="status"><span>{label}</span><button className="ghost small" onClick={onClear}>✕ {L({ ja: '絞り込みを解除', en: 'Clear filter' })}</button></div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

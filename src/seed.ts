@@ -5,7 +5,7 @@ import type {
 
 /** All people, scores and records below are fictional. */
 
-export const SCHEMA = 8;
+export const SCHEMA = 9;
 export const DEMO_TODAY = '2027-02-01';
 export const DEMO_LATER = '2027-02-15'; // "7 days after the Feb cohort started"
 export const MAIN_LEARNER = 'L001';
@@ -386,7 +386,7 @@ export function createSeed(): State {
         : k === 3 ? { ja: '2月生 B班（L076〜L100）', en: 'Feb cohort group B (L076–L100)' }
         : { ja: '他研修の担当（F1の担当なし）', en: 'Other trainings (no F1 learners)' },
     })),
-    { id: 'D01', role: 'developer', name: { ja: '作田 創', en: 'Hajime Sakuta' }, title: { ja: '教材開発者', en: 'Content developer' } },
+    { id: 'D01', role: 'developer', name: { ja: '作田 創', en: 'Hajime Sakuta' }, title: { ja: '教材開発者（開発責任者）', en: 'Content developer (development lead)' } },
     { id: 'A01', role: 'admin', name: { ja: '管谷 守', en: 'Mamoru Sugaya' }, title: { ja: 'システム管理者', en: 'System administrator' } },
     { id: 'S01', role: 'sales', name: { ja: '営田 結', en: 'Yui Eida' }, title: { ja: '営業・キャリアアドバイザー', en: 'Sales / career advisor' } },
     { id: 'E01', role: 'executive', name: { ja: '長岡 統', en: 'Osamu Nagaoka' }, title: { ja: '人材開発部 部長', en: 'Head of Talent Development' } },

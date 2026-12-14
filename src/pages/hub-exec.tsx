@@ -6,6 +6,7 @@ import { bestScore, paceOf } from '../analytics';
 import { Card, Modal, PageHead, Tabs } from '../components/ui';
 import { PeriodBars } from '../components/charts';
 import { DemoNote } from '../components/demo';
+import { q, to } from '../nav';
 import { CATALOG } from '../content/curriculum';
 import type { L, State } from '../types';
 
@@ -110,12 +111,19 @@ export function useMetrics(s: State): Metric[] {
   ];
 }
 
+/** Where an actual figure drills down to (the people behind it, on the KPI page). */
+const DRILL: Record<string, string> = {
+  completion: to('/kpi', { f: 'done', at: 'kpi-who' }),
+  score: to('/kpi', { at: 'kpi-ai' }),
+  view: to('/kpi', { at: 'kpi-funnel' }),
+};
+
 export function Finance() {
   const { state: s } = useStore();
   const { L, tt, lang } = useT();
   const [gran, setGran] = useState<Gran>('year');
   const [dim, setDim] = useState<Dim>('all');
-  const [sel, setSel] = useState('cost');
+  const [sel, setSel] = useState(() => q('m') || 'cost');
   const [price, setPrice] = useState(false);
   const metrics = useMetrics(s);
   const el = elapsed(s.today);
@@ -194,7 +202,7 @@ export function Finance() {
               <tr key={m.key} className={`click ${sel === m.key ? 'sel' : ''}`} onClick={() => setSel(m.key)}>
                 <td><b>{L(m.name)}</b> <span className="muted small">{L(m.unit)}</span>{m.kind === 'rate' && gran !== 'year' && <span className="muted tiny"> {tt('（年度）', '(FY)')}</span>}</td>
                 <td className="num">{fmt(p.plan, m)}</td>
-                <td className="num">{fmt(p.actual, m)}</td>
+                <td className="num">{DRILL[m.key] ? <a className="cell-link" href={DRILL[m.key]} onClick={e => e.stopPropagation()} title={tt('対象の受講生を見る', 'See the learners')}>{fmt(p.actual, m)}</a> : fmt(p.actual, m)}</td>
                 <td className="num">{p.ptd > 0.01 * p.plan ? <span className={`pill ${v}`}>{Math.round(ach)}%</span> : <span className="muted small">{tt('期間の始め', 'Just started')}</span>}</td>
                 <td className="num"><b>{fmt(p.landing, m)}</b></td>
                 <td className={`num ${(m.better === 'high' ? gap < 0 : gap > 0) ? 'neg' : 'pos'}`}>{gap > 0 ? '+' : ''}{fmt(gap, m)}</td>
@@ -203,6 +211,7 @@ export function Finance() {
             );
           })}</tbody>
         </table></div>
+        <p className="muted small">{tt('実績に下線がある指標は、押すとその数に含まれる受講生を「改訂の効果」画面で見られます。読みは数字から自動で作られます。', 'Underlined actuals open the learners behind them on the Revision effect page. Readings are generated from the numbers.')}</p>
         <p className="muted small">{tt('達成率＝同じ時点までの計画に対する実績。費用・1人あたり費用は少ないほど良いので、計画÷実績で計算します。', 'Achievement = actual vs plan up to the same point. For spend and cost per completion lower is better, so it is plan ÷ actual.')}</p>
       </Card>
 
@@ -221,7 +230,7 @@ export function Finance() {
       </div>
       <DemoNote>{tt('金額・部署別の配分・過年度の値は架空です。修了・成績・視聴は画面内の受講記録から計算しています。', 'Amounts, department splits and prior years are fictional. Completion, scores and viewing are computed from the demo records.')}</DemoNote>
       {price && <Modal title={tt('参考：修了者の初回配属単価', 'Reference: first placement rate of graduates')} onClose={() => setPrice(false)}>
-        <p className="muted small">{tt('営業システムから引いた参考値です。単価は研修以外の要因でも変わるため、研修の効果そのものとしては扱いません。', 'Pulled from the sales system for reference. Rates depend on much more than training, so they are not treated as the training\'s effect.')}</p>
+        <p className="muted small">{tt('営業システムから週次の CSV で取り込む参考値です（毎週月曜に更新）。単価は研修以外の要因でも変わるため、研修の効果そのものとしては扱いません。', 'Imported weekly by CSV from the sales system (updated every Monday), for reference. Rates depend on much more than training, so they are not treated as the training\'s effect.')}</p>
         <table className="tight"><thead><tr><th>{tt('研修', 'Training')}</th><th className="num">{tt('修了者', 'Graduates')}</th><th className="num">{tt('平均単価（月額・万円）', 'Avg monthly rate (×10k)')}</th><th className="num">{tt('未修了者との差', 'vs non-graduates')}</th></tr></thead>
           <tbody>{([['F1', 46, 52, 6], ['F2', 18, 61, 8], ['SEC', 11, 66, 9], ['AI1', 9, 63, 5]] as const).map(([id, n, p, d]) => <tr key={id}><td>{L(CATALOG.find(c => c.id === id)!.name)}</td><td className="num">{n}</td><td className="num">{p}</td><td className="num pos">+{d}</td></tr>)}</tbody></table>
         <DemoNote>{tt('配属単価は架空の値です。', 'Placement rates are fictional.')}</DemoNote>

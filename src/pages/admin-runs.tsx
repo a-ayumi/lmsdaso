@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useKV, useStore } from '../store';
 import { useT } from '../i18n';
 import { addDays, fmtDate, learners, userById } from '../logic';
-import { Badge, Bar, Card, Empty, Modal, PageHead, Tabs } from '../components/ui';
+import { Badge, Bar, Card, Empty, FilterNote, Modal, PageHead, Tabs } from '../components/ui';
+import { q } from '../nav';
 import { Icon } from '../components/icons';
 import { CATALOG, type Training } from '../content/curriculum';
 import { toast } from '../toast';
@@ -64,13 +65,22 @@ export function Runs() {
   const [tab, setTab] = useState<'runs' | 'masters'>('runs');
   const [runs, setRuns] = useKV<Run[]>('runs', seedRuns(s));
   const [masters, setMasters] = useKV<Master[]>('masters', seedMasters());
-  const [st, setSt] = useState<RunStatus | 'all'>('all');
-  const [tr, setTr] = useState('all');
+  const [st, setSt0] = useState<RunStatus | 'all'>(() => (q('st') as RunStatus) || 'all');
+  const [tr, setTr] = useState(() => q('tr') || 'all');
+  const [issue, setIssue] = useState<'' | 'clash' | 'noInstr' | 'full'>(() => q('issue') as '' | 'clash' | 'noInstr' | 'full');
+  const setSt = (v: RunStatus | 'all') => { setSt0(v); setIssue(''); };
   const [edit, setEdit] = useState<Run | null>(null);
   const [editM, setEditM] = useState<Master | null>(null);
   const instructors = s.users.filter(u => u.role === 'instructor');
   const mName = (id: string) => masters.find(m => m.id === id)?.name ?? id;
-  const shown = runs.filter(r => (st === 'all' || r.status === st) && (tr === 'all' || r.trainingId === tr)).sort((a, b) => a.start.localeCompare(b.start));
+  const active = (r: Run) => r.status !== 'cancelled' && r.status !== 'done';
+  const ISSUE = {
+    clash: { label: tt('講師の日程が重複', 'Instructor clash'), test: (r: Run) => active(r) && clashes(r, runs).length > 0 },
+    noInstr: { label: tt('講師が未割当', 'No instructor'), test: (r: Run) => active(r) && !r.instructors.length },
+    full: { label: tt('満席', 'Full'), test: (r: Run) => active(r) && r.enrolled >= r.cap },
+  };
+  const shown = runs.filter(r => (st === 'all' || r.status === st) && (tr === 'all' || r.trainingId === tr) && (!issue || ISSUE[issue].test(r))).sort((a, b) => a.start.localeCompare(b.start));
+  const openRun = (id: string) => { const r = runs.find(x => x.id === id); if (r) setEdit({ ...r }); };
   const now = s.today;
 
   const blank = (trainingId = 'F1'): Run => {
@@ -103,12 +113,14 @@ export function Runs() {
             <button className={st === 'all' ? 'on' : ''} onClick={() => setSt('all')}>{tt('すべて', 'All')} {runs.length}</button>
             {counts.map(([k, n]) => <button key={k} className={st === k ? 'on' : ''} onClick={() => setSt(k)}>{L(STATUS[k].label)} {n}</button>)}
           </div>
+          <span className="row gap small">{tt('要対応：', 'Needs action: ')}{(Object.keys(ISSUE) as (keyof typeof ISSUE)[]).map(k => { const n = runs.filter(ISSUE[k].test).length; return <button key={k} className={`chip ${issue === k ? 'on' : ''}`} disabled={!n} onClick={() => { setSt0('all'); setIssue(issue === k ? '' : k); }}>{ISSUE[k].label} <b>{n}</b></button>; })}</span>
           <select value={tr} onChange={e => setTr(e.target.value)} aria-label={tt('研修', 'Training')}>
             <option value="all">{tt('すべての研修', 'All trainings')}</option>
             {masters.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </div>
-        <Card>
+        <Card id="run-list">
+          {(issue || tr !== 'all') && <FilterNote label={<>{tr !== 'all' && mName(tr)}{tr !== 'all' && issue && ' ・ '}{issue && ISSUE[issue].label}</>} onClear={() => { setIssue(''); setTr('all'); }} />}
           {shown.length ? <div className="scroll"><table className="runs">
             <thead><tr><th>{tt('実施回', 'Run')}</th><th>{tt('期間', 'Dates')}</th><th>{tt('募集', 'Applications')}</th><th>{tt('形式・会場', 'Format / venue')}</th><th>{tt('申込 / 定員', 'Enrolled')}</th><th>{tt('講師', 'Instructors')}</th><th>{tt('状態', 'Status')}</th><th /></tr></thead>
             <tbody>{shown.map(r => {
@@ -120,7 +132,7 @@ export function Runs() {
                   <td className="nowrap small">{fmtDate(r.applyFrom, lang)}<br />〜 {fmtDate(r.applyTo, lang)}</td>
                   <td className="small">{L(FORMAT[r.format])}{r.venue && <div className="muted">{r.venue}</div>}</td>
                   <td className="small"><span className="num">{r.enrolled} / {r.cap}</span><Bar value={r.enrolled} max={r.cap} tone={r.enrolled >= r.cap ? 'warn' : 'accent'} /></td>
-                  <td className="small">{r.instructors.length ? r.instructors.map(i => L(userById(s, i)?.name)).join('、') : <Badge tone="amber">{tt('未割当', 'None')}</Badge>}{cl.length > 0 && <div><Badge tone="red">{tt('講師の日程が重複', 'Instructor clash')}</Badge></div>}</td>
+                  <td className="small">{r.instructors.length ? r.instructors.map(i => L(userById(s, i)?.name)).join('、') : <Badge tone="amber">{tt('未割当', 'None')}</Badge>}{cl.length > 0 && <div><Badge tone="red">{tt('講師の日程が重複', 'Instructor clash')}</Badge> {cl.map(o => <button key={o.id} className="cell-link tiny" onClick={() => openRun(o.id)} title={tt('重なっている実施回を開く', 'Open the clashing run')}>{o.name} →</button>)}</div>}</td>
                   <td><Badge tone={STATUS[r.status].tone}>{L(STATUS[r.status].label)}</Badge></td>
                   <td className="nowrap"><button className="ghost small" onClick={() => setEdit({ ...r })}>{tt('編集', 'Edit')}</button> <button className="ghost small" onClick={() => setEdit({ ...r, id: '', name: `${r.name}（コピー）`, enrolled: 0, status: 'draft', history: [] })}>{tt('複製', 'Copy')}</button></td>
                 </tr>
@@ -137,7 +149,7 @@ export function Runs() {
               <p className="small muted">{m.target} ／ {m.format} ／ {tt(`${m.days}日間`, `${m.days} days`)}</p>
               <ol className="small master-subs">{m.subjects.map((z, k) => <li key={k}>{z.name} <span className="muted">{z.hours}h</span></li>)}</ol>
               <div className="row between small"><span className="muted">{tt(`科目 ${m.subjects.length} ・ 計 ${m.subjects.reduce((a, z) => a + z.hours, 0)} 時間`, `${m.subjects.length} subjects · ${m.subjects.reduce((a, z) => a + z.hours, 0)} h`)}</span>
-                <span><button className="link" onClick={() => { setTab('runs'); setTr(m.id); }}>{tt(`実施回 ${n}`, `${n} runs`)}</button> ・ <button className="link" onClick={() => setEdit(blank(m.id))}>{tt('実施回をつくる', 'New run')}</button></span></div>
+                <span><button className="link" onClick={() => { setTab('runs'); setSt('all'); setTr(m.id); }}>{tt(`実施回 ${n}`, `${n} runs`)}</button> ・ <button className="link" onClick={() => setEdit(blank(m.id))}>{tt('実施回をつくる', 'New run')}</button></span></div>
             </Card>
           );
         })}

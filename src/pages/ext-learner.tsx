@@ -47,7 +47,7 @@ export function MyPage() {
           <p className="muted small">{tt('本人ID・社員番号・SSOアカウント・所属は別々に管理し、異動しても学習履歴は引き継がれます。', 'Person ID, employee number, SSO account and department are kept separately, so history survives transfers.')}</p>
         </Card>
         <Card title={tt('学習の状況', 'Learning status')}>
-          <Stat label={tt('研修 F1', 'Training F1')} value={`${done} / ${s.items.length}`} sub={<Bar value={done} max={s.items.length} />} />
+          <Stat href="#/course" label={tt('研修 F1', 'Training F1')} value={`${done} / ${s.items.length}`} sub={<Bar value={done} max={s.items.length} />} />
           <h3 className="mt">{tt('バッジ', 'Badges')}</h3>
           <ul className="badges">{badges.map(b => <li key={b.k} className={b.on ? 'on' : ''}><Icon name="award" size={16} /> {L(b.t)}</li>)}</ul>
         </Card>
@@ -248,16 +248,16 @@ export function Career() {
       <PageHead title={tt('キャリアパス・スキル', 'Career path & skills')} route="/career" lead={tt('キャリアパスと研修は独立して管理し、タグで結びつけます。資格は科目と同じ粒度で配置します。', 'Career paths and trainings are managed separately and linked by tags.')} />
       <div className="grid3">
         <Stat label={tt('AIランク', 'AI rank')} value={f1 ? 'Lv1' : 'Lv0'} sub={tt('該当コース（F1）の達成で自動認定。別審査なし。', 'Granted automatically on completing the course (F1).')} />
-        <Stat label={tt('キャリアパス', 'Career path')} value={tt('インフラ → クラウド', 'Infra → Cloud')} sub={tt('段階1 / 3', 'Stage 1 of 3')} />
-        <Stat label={tt('目標との差が大きい力', 'Largest gap')} value={gap[0] ? `${gap[0].sk[lang]}` : '—'} sub={tt('下のスキルマップ参照', 'See skill map below')} />
+        <Stat href="#/career?at=career-path" label={tt('キャリアパス', 'Career path')} value={tt('インフラ → クラウド', 'Infra → Cloud')} sub={tt('段階1 / 3', 'Stage 1 of 3')} />
+        <Stat href="#/career?at=skill-map" label={tt('目標との差が大きい力', 'Largest gap')} value={gap[0] ? `${gap[0].sk[lang]}` : '—'} sub={tt('下のスキルマップ参照', 'See skill map below')} />
       </div>
-      <Card title={tt('キャリアパス', 'Career path')}>
+      <Card id="career-path" title={tt('キャリアパス', 'Career path')}>
         <ol className="path">{stages.map((st, i) => (
           <li key={i} className={st.st}><b>{st.n[lang]}</b><ul>{st.items.map((it, k) => <li key={k}>{it[lang]}</li>)}</ul></li>
         ))}</ol>
       </Card>
       <div className="grid2">
-        <Card title={tt('スキルマップ（評価項目9種）', 'Skill map (nine items)')} actions={
+        <Card id="skill-map" title={tt('スキルマップ（評価項目9種）', 'Skill map (nine items)')} actions={
           <select value={target} onChange={e => setTarget(e.target.value as 'infra' | 'cloud')} aria-label="target"><option value="infra">{tt('目標：インフラエンジニア', 'Target: infrastructure engineer')}</option><option value="cloud">{tt('目標：クラウドエンジニア', 'Target: cloud engineer')}</option></select>}>
           <Radar values={mine} target={targets[target]} />
           <p className="legend small"><span><i className="lg-value" />{tt('現在', 'Now')}</span><span><i className="lg-target" />{tt('目標', 'Target')}</span></p>

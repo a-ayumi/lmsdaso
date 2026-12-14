@@ -3,7 +3,8 @@ import { useKV, useStore } from '../store';
 import { useT } from '../i18n';
 import { download, fmtDate, isComplete, learners, toCsv, userById } from '../logic';
 import { bestScore, lastGrade, paceOf, standing } from '../analytics';
-import { Badge, Bar, Card, GradeBadge, PageHead } from '../components/ui';
+import { Badge, Bar, Card, FilterNote, GradeBadge, PageHead } from '../components/ui';
+import { flashTo, q } from '../nav';
 import { Radar } from './ext-learner';
 import { Icon } from '../components/icons';
 import { DemoNote } from '../components/demo';
@@ -31,10 +32,15 @@ function flagOf(s: State, id: string): 'late' | 'strong' | null {
 export function Accounts() {
   const { state: s, actions } = useStore();
   const { L, tt } = useT();
-  const [dept, setDept] = useState('all');
+  const [dept, setDept0] = useState(() => q('d') || 'all');
+  const [flag, setFlag] = useState<'' | 'late' | 'strong' | 'done'>(() => (q('flag') as '' | 'late' | 'strong' | 'done'));
+  const setDept = (d: string) => { setDept0(d); setFlag(''); };
+  const pick = (d: string, f: '' | 'late' | 'strong' | 'done') => { setDept0(d); setFlag(f); setTimeout(() => flashTo('acct-list'), 30); };
   const [cmp, setCmp] = useState<string[]>([]);
   const ids = learners(s, 'C2701').filter(u => dept === 'all' || u.dept?.ja === dept).map(u => u.id);
-  const rows = ids.map(id => ({ id, p: paceOf(s, id), best: bestScore(s, id), g: lastGrade(s, id).grade, flag: flagOf(s, id), done: isComplete(s, id) }));
+  const rows = ids.map(id => ({ id, p: paceOf(s, id), best: bestScore(s, id), g: lastGrade(s, id).grade, flag: flagOf(s, id), done: isComplete(s, id) }))
+    .filter(r => !flag || (flag === 'done' ? r.done : r.flag === flag));
+  const flagName = { late: tt('遅れ気味', 'Behind'), strong: tt('有望', 'Promising'), done: tt('修了', 'Done') };
   const byDept = DEPTS.map(([ja, en]) => { const r = learners(s, 'C2701').filter(u => u.dept?.ja === ja).map(u => u.id); return { ja, en, n: r.length, late: r.filter(id => flagOf(s, id) === 'late').length, strong: r.filter(id => flagOf(s, id) === 'strong').length, avg: Math.round(r.reduce((t, id) => t + paceOf(s, id).done, 0) / Math.max(1, r.length) * 10) / 10 }; });
   const toggle = (id: string) => setCmp(cmp.includes(id) ? cmp.filter(z => z !== id) : cmp.length >= 3 ? [...cmp.slice(1), id] : [...cmp, id]);
   const exportCsv = () => {
@@ -46,10 +52,12 @@ export function Accounts() {
       <PageHead title={tt('担当の受講生', 'My accounts')} route="/accounts" lead={tt('担当組織の受講生だけを表示します。「遅れ気味」「有望」の印は記録から自動で付きます。最大3名まで並べて比べられます。', 'Only learners in your accounts. "Behind" and "Promising" flags come from the records. Compare up to 3 side by side.')}
         actions={<><select value={dept} onChange={e => setDept(e.target.value)} aria-label="dept"><option value="all">{tt('すべての担当組織', 'All accounts')}</option>{DEPTS.map(([ja, en]) => <option key={ja} value={ja}>{tt(ja, en)}</option>)}</select><button className="ghost small" onClick={exportCsv}>CSV</button></>} />
       <div className="grid4">{byDept.map(d => (
-        <button key={d.ja} className={`stat acct ${dept === d.ja ? 'on' : ''}`} onClick={() => setDept(dept === d.ja ? 'all' : d.ja)}>
-          <span className="stat-label">{tt(d.ja, d.en)}</span><span className="stat-value">{d.n}<span className="muted small"> {tt('名', '')}</span></span>
-          <span className="stat-sub">{tt(`平均 ${d.avg} 項目`, `avg ${d.avg} items`)} ・ <span className="neg">{tt(`遅れ ${d.late}`, `${d.late} behind`)}</span> ・ <span className="pos">{tt(`有望 ${d.strong}`, `${d.strong} promising`)}</span></span>
-        </button>
+        <div key={d.ja} className={`stat acct ${dept === d.ja ? 'on' : ''}`}>
+          <button className="acct-main" onClick={() => pick(dept === d.ja && !flag ? 'all' : d.ja, '')}>
+            <span className="stat-label">{tt(d.ja, d.en)}<span className="stat-go" aria-hidden>→</span></span><span className="stat-value">{d.n}<span className="muted small"> {tt('名', '')}</span></span>
+          </button>
+          <span className="stat-sub">{tt(`平均 ${d.avg} 項目`, `avg ${d.avg} items`)} ・ <button className="cell-link neg" disabled={!d.late} onClick={() => pick(d.ja, 'late')}>{tt(`遅れ ${d.late}`, `${d.late} behind`)}</button> ・ <button className="cell-link pos" disabled={!d.strong} onClick={() => pick(d.ja, 'strong')}>{tt(`有望 ${d.strong}`, `${d.strong} promising`)}</button></span>
+        </div>
       ))}</div>
       {cmp.length > 0 && <Card title={tt(`比較（${cmp.length}名）`, `Compare (${cmp.length})`)} actions={<button className="ghost small" onClick={() => setCmp([])}>{tt('クリア', 'Clear')}</button>}>
         <div className="cmp" style={{ gridTemplateColumns: `repeat(${cmp.length}, minmax(0, 1fr))` }}>{cmp.map(id => { const p = paceOf(s, id); return (
@@ -60,7 +68,8 @@ export function Accounts() {
             <a className="btn small" href={`#/proposal/${id}`}>{tt('提案資料を作る', 'Make proposal')}</a>
           </div>); })}</div>
       </Card>}
-      <Card title={tt('一覧', 'List')}>
+      <Card id="acct-list" title={tt(`一覧（${rows.length}名）`, `List (${rows.length})`)}>
+        {(flag || dept !== 'all') && <FilterNote label={<>{dept !== 'all' ? tt(dept, DEPTS.find(([j]) => j === dept)?.[1] ?? dept) : tt('すべての担当組織', 'All accounts')}{flag && <> ・ {flagName[flag]}</>}</>} onClear={() => pick('all', '')} />}
         <div className="scroll"><table className="tight">
           <thead><tr><th>{tt('比較', 'Cmp')}</th><th>{tt('受講生', 'Learner')}</th><th>{tt('部署', 'Dept')}</th><th>{tt('進捗', 'Done')}</th><th className="num">{tt('計画差', 'Gap')}</th><th className="num">{tt('テスト', 'Test')}</th><th>AI</th><th>{tt('印', 'Flag')}</th><th /></tr></thead>
           <tbody>{rows.sort((a, b) => (a.flag === 'strong' ? -1 : 0) - (b.flag === 'strong' ? -1 : 0) || a.p.diff - b.p.diff).map(r => (
@@ -69,7 +78,7 @@ export function Accounts() {
               <td className="nowrap"><b>{L(userById(s, r.id)?.name)}</b></td><td className="small">{L(userById(s, r.id)?.dept)}</td>
               <td><Bar value={r.p.done} max={r.p.total} tone={r.p.diff < 0 ? 'warn' : 'accent'} /></td>
               <td className={`num ${r.p.diff < 0 ? 'neg' : ''}`}>{r.p.diff > 0 ? '+' : ''}{r.p.diff}</td><td className="num">{r.best ?? '—'}</td><td><GradeBadge grade={r.g} /></td>
-              <td>{r.flag === 'late' ? <Badge tone="red">{tt('遅れ気味', 'Behind')}</Badge> : r.flag === 'strong' ? <Badge tone="green">{tt('有望', 'Promising')}</Badge> : r.done ? <Badge tone="blue">{tt('修了', 'Done')}</Badge> : null}</td>
+              <td>{r.flag === 'late' ? <button className="cell-link" onClick={() => pick(dept, 'late')}><Badge tone="red">{flagName.late}</Badge></button> : r.flag === 'strong' ? <button className="cell-link" onClick={() => pick(dept, 'strong')}><Badge tone="green">{flagName.strong}</Badge></button> : r.done ? <button className="cell-link" onClick={() => pick(dept, 'done')}><Badge tone="blue">{flagName.done}</Badge></button> : null}</td>
               <td><a className="small" href={`#/proposal/${r.id}`}>{tt('提案資料', 'Proposal')} →</a></td>
             </tr>
           ))}</tbody>

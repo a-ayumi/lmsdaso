@@ -1,7 +1,8 @@
 import { useStore } from '../store';
 import { useT } from '../i18n';
 import { bucketOf, earlyCompare, elapsedDay, fmtDate, fmtDateTime, isComplete, latest, learners, pct, type Bucket } from '../logic';
-import { Bar, Card, Empty, Stat } from '../components/ui';
+import { Bar, Card, Empty, FilterNote, Stat } from '../components/ui';
+import { q, to } from '../nav';
 import { DEMO_LATER } from '../seed';
 import { DemoNote } from '../components/demo';
 import type { AiGrade } from '../types';
@@ -46,6 +47,32 @@ export function Kpi() {
     const oldest = pend.reduce((m, x) => Math.max(m, Math.round((Date.parse(s.today) - Date.parse(x.submittedAt.slice(0, 10))) / 86_400_000)), 0);
     return { u, n: pend.length, oldest };
   }).filter(x => x.n > 0).sort((a2, b2) => b2.oldest - a2.oldest || b2.n - a2.n);
+  // drill-down: every count on this page opens the people it counts
+  const f = q('f');
+  const go = (v: string) => to('/kpi', { f: v, at: 'kpi-who' });
+  const has = (u: { id: string }, b: Bucket) => s.items.some(i => bucketOf(s, u.id, i).bucket === b);
+  const [fk, fa, fb] = f.split(':');
+  const who = !f ? [] : (() => {
+    if (fk === 'all') return all;
+    if (fk === 'done') return janL.filter(u => isComplete(s, u.id));
+    if (fk === 'overdue' || fk === 'awaiting') return started.filter(u => has(u, fk));
+    if (fk === 'item') { const it = s.items.find(i => i.id === fa); return it ? janL.filter(u => bucketOf(s, u.id, it).bucket === fb) : []; }
+    if (fk === 'subj') { const g = subjects[Number(fa)]; return g ? learners(s, fb).filter(u => g.items.some(i => bucketOf(s, u.id, i).bucket === 'overdue')) : []; }
+    if (fk === 'grade') return all.filter(u => latestSubs.get(u.id)?.ai.grade === fa);
+    if (fk === 'pend') return all.filter(u => s.instructorOf[u.id] === fa && s.submissions.some(x => x.userId === u.id && x.review.status === 'pending'));
+    return [];
+  })();
+  const fLabel = (() => {
+    if (fk === 'all') return tt('受講生 全員', 'All learners');
+    if (fk === 'done') return tt(`${L(jan.name)} の修了者`, `Completed in ${L(jan.name)}`);
+    if (fk === 'overdue') return tt('遅れのある受講生', 'Learners with overdue items');
+    if (fk === 'awaiting') return tt('講師確認待ちがある受講生', 'Learners waiting for review');
+    if (fk === 'item') { const it = s.items.find(i => i.id === fa); return `${it ? L(it.title) : fa} — ${(fb === "done" ? t("b.done") : fb === "awaiting" ? t("b.awaiting") : t("b.overdue"))}`; }
+    if (fk === 'subj') return tt(`${subjects[Number(fa)]?.name ?? ''} で遅れ（${L(s.cohorts.find(c => c.id === fb)?.name)}）`, `Overdue in ${subjects[Number(fa)]?.name ?? ''} (${L(s.cohorts.find(c => c.id === fb)?.name)})`);
+    if (fk === 'grade') return tt(`AI 評価 ${fa} の提出者`, `AI grade ${fa}`);
+    if (fk === 'pend') return tt(`${L(s.users.find(u => u.id === fa)?.name)} の確認待ち`, `Waiting for ${L(s.users.find(u => u.id === fa)?.name)}`);
+    return '';
+  })();
 
   return (
     <div className="stack">
@@ -54,13 +81,13 @@ export function Kpi() {
         <span className="muted small">{t('kpi.asOf', { date: fmtDate(s.today, lang) })}</span>
       </div>
       <div className="grid4">
-        <Stat label={t('kpi.learners')} value={all.length} sub={t('kpi.learnersSub', { a: janL.length, b: learners(s, feb.id).length })} />
-        <Stat label={t('kpi.completion')} value={`${pct(completed, janL.length)}%`} sub={`${completed} / ${janL.length} (${L(jan.name)})`} />
-        <Stat label={t('kpi.overdue')} value={overdueLearners} sub={t('kpi.overdueSub')} tone={overdueLearners ? 'warn' : ''} />
-        <Stat label={t('kpi.awaiting')} value={awaiting} sub={t('kpi.awaitingSub')} />
+        <Stat href={go('all')} label={t('kpi.learners')} value={all.length} sub={t('kpi.learnersSub', { a: janL.length, b: learners(s, feb.id).length })} />
+        <Stat href={go('done')} label={t('kpi.completion')} value={`${pct(completed, janL.length)}%`} sub={`${completed} / ${janL.length} (${L(jan.name)})`} />
+        <Stat href={go('overdue')} label={t('kpi.overdue')} value={overdueLearners} sub={t('kpi.overdueSub')} tone={overdueLearners ? 'warn' : ''} />
+        <Stat href={go('awaiting')} label={t('kpi.awaiting')} value={awaiting} sub={t('kpi.awaitingSub')} />
       </div>
 
-      <Card title={t('kpi.funnel')} actions={<a href="#/ops" className="small">{t('kpi.drill')} →</a>}>
+      <Card id="kpi-funnel" title={t('kpi.funnel')}>
         <div className="funnel">
           {s.items.map(i => {
             const c: Record<Bucket, number> = { done: 0, awaiting: 0, overdue: 0, in_time: 0, not_open: 0 };
@@ -69,9 +96,9 @@ export function Kpi() {
               <div key={i.id} className="funnel-row">
                 <span className="funnel-label">{L(i.title)}</span>
                 <div className="stacked" aria-label={`${L(i.title)}: ${c.done}/${janL.length}`}>
-                  <span className="seg done" style={{ flex: c.done }} title={`${t('b.done')} ${c.done}`}>{c.done || ''}</span>
-                  <span className="seg awaiting" style={{ flex: c.awaiting }} title={`${t('b.awaiting')} ${c.awaiting}`}>{c.awaiting || ''}</span>
-                  <span className="seg overdue" style={{ flex: c.overdue }} title={`${t('b.overdue')} ${c.overdue}`}>{c.overdue || ''}</span>
+                  {c.done > 0 && <a className="seg done" href={go(`item:${i.id}:done`)} style={{ flex: c.done }} title={`${t('b.done')} ${c.done}`}>{c.done || ''}</a>}
+                  {c.awaiting > 0 && <a className="seg awaiting" href={go(`item:${i.id}:awaiting`)} style={{ flex: c.awaiting }} title={`${t('b.awaiting')} ${c.awaiting}`}>{c.awaiting || ''}</a>}
+                  {c.overdue > 0 && <a className="seg overdue" href={go(`item:${i.id}:overdue`)} style={{ flex: c.overdue }} title={`${t('b.overdue')} ${c.overdue}`}>{c.overdue || ''}</a>}
                   <span className="seg rest" style={{ flex: c.in_time + c.not_open }} />
                 </div>
               </div>
@@ -86,8 +113,8 @@ export function Kpi() {
         <Card title={tt('科目別の遅れ率', 'Overdue rate by subject')}>
           <table className="heat">
             <thead><tr><th>{tt('科目', 'Subject')}</th>{s.cohorts.map(c => <th key={c.id} className="num">{L(c.name).replace(/^F1 /, '')}</th>)}</tr></thead>
-            <tbody>{subjects.map(g => (
-              <tr key={g.name}><td>{g.name}</td>{s.cohorts.map(c => { const v = lateRate(c.id, g.items); return <td key={c.id} className={`num ${heat(v)}`}>{v === null ? tt('開講前', 'not started') : `${v}%`}</td>; })}</tr>
+            <tbody>{subjects.map((g, gi) => (
+              <tr key={g.name}><td>{g.name}</td>{s.cohorts.map(c => { const v = lateRate(c.id, g.items); return <td key={c.id} className={`num ${heat(v)}`}>{v === null ? tt('開講前', 'not started') : v ? <a className="cell-link" href={go(`subj:${gi}:${c.id}`)}>{v}%</a> : '0%'}</td>; })}</tr>
             ))}</tbody>
           </table>
           <p className="muted small">{tt('その科目に標準日を過ぎた未完了がある受講生の割合。講師確認待ちは含みません。', 'Share of learners with an item past its standard day in that subject. Waiting for review is excluded.')}</p>
@@ -95,7 +122,7 @@ export function Kpi() {
         <Card title={tt('講師の確認待ち', 'Instructor review backlog')}>
           {backlog.length ? <table>
             <thead><tr><th>{tt('講師', 'Instructor')}</th><th className="num">{tt('件数', 'Waiting')}</th><th className="num">{tt('最長の待ち', 'Oldest')}</th></tr></thead>
-            <tbody>{backlog.map(r => <tr key={r.u.id}><td>{L(r.u.name)} <span className="muted small">{L(r.u.groupLabel)}</span></td><td className="num">{r.n}</td><td className={`num ${r.oldest >= 2 ? 'warn-text' : ''}`}>{tt(`${r.oldest}日`, `${r.oldest}d`)}</td></tr>)}</tbody>
+            <tbody>{backlog.map(r => <tr key={r.u.id}><td>{L(r.u.name)} <span className="muted small">{L(r.u.groupLabel)}</span></td><td className="num"><a className="cell-link" href={go(`pend:${r.u.id}`)}>{r.n}</a></td><td className={`num ${r.oldest >= 2 ? 'warn-text' : ''}`}>{tt(`${r.oldest}日`, `${r.oldest}d`)}</td></tr>)}</tbody>
           </table> : <Empty>{tt('確認待ちはありません。', 'Nothing waiting.')}</Empty>}
           <p className="muted small">{tt('目安：提出から2日以内に確認（仮置き）。待ちが長い講師には研修事務局が声をかけます。', 'Target: review within 2 days of submission (placeholder). Operations follows up on long waits.')}</p>
         </Card>
@@ -124,10 +151,10 @@ export function Kpi() {
             </>
           )}
         </Card>
-        <Card title={t('kpi.aiDist')}>
+        <Card id="kpi-ai" title={t('kpi.aiDist')}>
           <div className="bars">
             {grades.map((g, k) => (
-              <div key={g} className="bars-row"><span className={`grade mini g-${g}`}>{g}</span><Bar value={gradeCount[k]} max={maxG} /><span className="num">{gradeCount[k]}</span></div>
+              <div key={g} className="bars-row"><span className={`grade mini g-${g}`}>{g}</span><Bar value={gradeCount[k]} max={maxG} />{gradeCount[k] ? <a className="num cell-link" href={go(`grade:${g}`)}>{gradeCount[k]}</a> : <span className="num">0</span>}</div>
             ))}
           </div>
           <p className="muted small">{t('kpi.aiDistNote')}</p>
@@ -145,6 +172,22 @@ export function Kpi() {
           </ul>
         </Card>
       </div>
+
+      <Card id="kpi-who" title={tt('対象の受講生', 'Learners behind the number')}>
+        {f ? <>
+          <FilterNote label={<>{fLabel} — <b>{who.length}</b> {tt('名', '')}</>} onClear={() => { location.hash = '#/kpi'; }} />
+          {who.length ? <div className="scroll"><table className="tight">
+            <thead><tr><th>{tt('受講生', 'Learner')}</th><th>{tt('研修実施', 'Run')}</th><th>{tt('担当講師', 'Instructor')}</th><th className="num">{t('b.done')}</th><th className="num">{t('b.overdue')}</th><th className="num">{t('b.awaiting')}</th><th>{tt('最新の AI 評価', 'Latest AI grade')}</th></tr></thead>
+            <tbody>{who.map(u => {
+              const n = (b: Bucket) => s.items.filter(i => bucketOf(s, u.id, i).bucket === b).length;
+              const g = latestSubs.get(u.id)?.ai.grade;
+              return <tr key={u.id}><td>{L(u.name)} <span className="muted small">{L(u.groupLabel)}</span></td><td className="small">{L(s.cohorts.find(c => c.id === u.cohortId)?.name)}</td><td className="small">{L(s.users.find(x => x.id === s.instructorOf[u.id])?.name)}</td>
+                <td className="num">{n('done')}/{s.items.length}</td><td className={`num ${n('overdue') ? 'warn-text' : ''}`}>{n('overdue')}</td><td className="num">{n('awaiting')}</td><td>{g ? <span className={`grade mini g-${g}`}>{g}</span> : <span className="muted small">—</span>}</td></tr>;
+            })}</tbody>
+          </table></div> : <Empty>{tt('該当する受講生はいません。', 'No one matches.')}</Empty>}
+          <p className="muted small">{tt('個別の対応（声かけ・追加学習）は担当講師と研修事務局が行います。', 'Follow-up (reaching out, extra learning) is handled by the instructor and operations.')}</p>
+        </> : <p className="muted small">{tt('上の数字・グラフの帯・表のセルを押すと、その数に含まれる受講生がここに出ます。', 'Click a number, bar segment or table cell above to list the learners it counts.')}</p>}
+      </Card>
     </div>
   );
 }

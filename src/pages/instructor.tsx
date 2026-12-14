@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { q, to } from '../nav';
 import { useStore } from '../store';
 import { useT } from '../i18n';
 import { bucketOf, fmtDateTime, fmtTime, learners, userById } from '../logic';
@@ -25,7 +26,7 @@ export function Reviews() {
     [tt('次の確認先を追記', 'Add next step'), tt('失敗した場合に次に何を確認するかを1〜2行で追記してください。', 'Add one or two lines on what you would check next if it failed.')],
     [tt('よく書けています', 'Well done'), tt('確認対象・手順・結果がそろっていて、第三者が再現できる報告です。', 'Target, steps and result are all there; someone else could reproduce it.')],
   ];
-  const cur = s.submissions.find(x => x.id === sel && s.instructorOf[x.userId] === me) ?? list[0];
+  const cur = s.submissions.find(x => x.id === (sel ?? q('sub')) && s.instructorOf[x.userId] === me) ?? list[0];
 
   return (
     <div className="stack">
@@ -91,7 +92,7 @@ export function Questions() {
       {list.map(f => {
         const m = s.materials.find(x => x.id === f.materialId);
         return (
-          <Card key={f.id} title={<>{f.id} <span className="muted small">{L(userById(s, f.userId)?.name)} / {fmtDateTime(f.createdAt, lang)}</span></>} actions={<Badge tone={f.status === 'open' ? 'amber' : f.status === 'reflected' ? 'green' : 'gray'}>{t(`fbs.${f.status}`)}{f.reflectedVersion && ` v${f.reflectedVersion}`}</Badge>}>
+          <Card key={f.id} id={`q-${f.id}`} title={<>{f.id} <span className="muted small">{L(userById(s, f.userId)?.name)} / {fmtDateTime(f.createdAt, lang)}</span></>} actions={<Badge tone={f.status === 'open' ? 'amber' : f.status === 'reflected' ? 'green' : 'gray'}>{t(`fbs.${f.status}`)}{f.reflectedVersion && ` v${f.reflectedVersion}`}</Badge>}>
             <p className="small muted">{f.materialId} {L(m?.title)} / v{f.version} / {f.chapterId}{f.videoSec !== undefined && <> / ⏱ {fmtTime(f.videoSec)}</>}</p>
             <p className="quote">{f.text}</p>
             {f.reply && <p className="reply">↳ {f.reply.text}</p>}
@@ -135,8 +136,8 @@ export function Matrix({ ids, selectable, selected, onToggle }: { ids: string[];
           return (
             <tr key={id}>
               {selectable && <td><input type="checkbox" checked={selected?.has(id)} onChange={() => onToggle?.(id)} aria-label={id} /></td>}
-              <td className="nowrap"><b>{L(userById(s, id)?.name)}</b> <span className="muted small">{id}</span></td>
-              {s.items.map(i => { const b = bucketOf(s, id, i); return <td key={i.id}><BucketBadge bucket={b.bucket} days={b.overdueDays} /></td>; })}
+              <td className="nowrap"><a href={`#/learner/${id}`}><b>{L(userById(s, id)?.name)}</b></a> <span className="muted small">{id}</span></td>
+              {s.items.map(i => { const b = bucketOf(s, id, i); return <td key={i.id}><a href={to(`/learner/${id}`, { at: `it-${i.id}` })} title={L(i.title)}><BucketBadge bucket={b.bucket} days={b.overdueDays} /></a></td>; })}
               <td>{ex.map(x => <Badge key={x.id} tone={x.status === 'done' ? 'green' : 'amber'}>{x.status === 'done' ? '✓' : '…'} {x.itemId}</Badge>)}</td>
             </tr>
           );

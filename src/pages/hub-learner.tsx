@@ -9,6 +9,7 @@ import { Thread } from '../components/thread';
 import { Icon } from '../components/icons';
 import { CATALOG } from '../content/curriculum';
 import { itemLink } from './learner';
+import { to } from '../nav';
 import type { Item, State } from '../types';
 
 export const planKey = (uid: string) => `plan:${uid}`;
@@ -65,7 +66,7 @@ export function Home() {
       ))}
 
       <div className="grid2 home-do">
-        <Card title={tt('今やること', 'Do now')} actions={<span className="muted small">{tt('急ぐ順', 'Most urgent first')}</span>}>
+        <Card id="do-now" title={tt('今やること', 'Do now')} actions={<span className="muted small">{tt('急ぐ順', 'Most urgent first')}</span>}>
           {todos.length ? <ul className="todo">{todos.slice(0, 6).map((x, i) => (
             <li key={i} className={x.tone}><a href={x.href}><span className="todo-tag">{x.tag}</span><span className="grow">{x.text}{kindLabel(x.kind) && <span className="kind-tag">{kindLabel(x.kind)}</span>}</span><span className="muted small nowrap">{x.when}</span></a></li>
           ))}</ul> : <Empty>{tt('今やることはありません。次の項目へ進みましょう。', 'Nothing urgent. Move on to the next item.')}</Empty>}
@@ -81,7 +82,7 @@ export function Home() {
 
       <div className="grid2">
         <Card title={tt('進捗の予実', 'Progress: plan vs actual')} actions={<a className="small" href="#/growth">{tt('くわしく', 'Details')} →</a>}>
-          <ProgressChart uid={uid} />
+          <ProgressChart uid={uid} drill />
         </Card>
         <Card title={tt('成績の予実', 'Scores: target vs actual')} actions={<a className="small" href="#/growth">{tt('くわしく', 'Details')} →</a>}>
           <ScoreSummary uid={uid} target={plan.target} />
@@ -104,10 +105,10 @@ function Cheer({ pace, uid }: { pace: Pace; uid: string }) {
   const p = percentile(s, uid);
   const finish = pace.finishDay ? fmtDate(addDays(c.start, pace.finishDay - 1), lang) : '—';
   if (pace.done >= pace.total) return <p className="cheer good"><Icon name="award" size={16} />{tt('修了おめでとうございます！ 次の研修へ進めます。', 'Completed — congratulations! You can move to the next training.')}</p>;
-  if (pace.diff >= 0) return <p className="cheer good"><Icon name="check" size={16} />{tt(`計画どおりです。このペースなら ${finish} に修了見込み。同期の上位 ${Math.max(1, 100 - p)}%`, `On plan. At this pace you finish on ${finish}. Top ${Math.max(1, 100 - p)}% of your cohort.`)}</p>;
-  if (pace.diff >= -2) return <p className="cheer warn"><Icon name="chart" size={16} />{tt(`あと ${-pace.diff} 項目で計画に追いつきます。今週がんばれば挽回できます。`, `${-pace.diff} more item(s) and you are back on plan. This week can fix it.`)}</p>;
+  if (pace.diff >= 0) return <a href={to('/growth', { at: 'chart' })} className="cheer good"><Icon name="check" size={16} />{tt(`計画どおりです。このペースなら ${finish} に修了見込み。同期の上位 ${Math.max(1, 100 - p)}%`, `On plan. At this pace you finish on ${finish}. Top ${Math.max(1, 100 - p)}% of your cohort.`)}</a>;
+  if (pace.diff >= -2) return <a href={to('/home', { at: 'do-now' })} className="cheer warn"><Icon name="chart" size={16} />{tt(`あと ${-pace.diff} 項目で計画に追いつきます。今週がんばれば挽回できます。`, `${-pace.diff} more item(s) and you are back on plan. This week can fix it.`)}</a>;
   const next2 = Math.min(2, -pace.diff);
-  return <p className="cheer warn"><Icon name="chart" size={16} />{tt(`計画まであと ${-pace.diff} 項目。今やることの一番上から1つずつ。今週 ${next2} 項目進めれば差は ${-pace.diff - next2} に縮まります。困ったら講師に相談を。`, `${-pace.diff} items to catch up. Take "Do now" from the top; ${next2} this week brings the gap to ${-pace.diff - next2}. Ask your instructor if stuck.`)}</p>;
+  return <a href={to('/home', { at: 'do-now' })} className="cheer warn"><Icon name="chart" size={16} />{tt(`計画まであと ${-pace.diff} 項目。今やることの一番上から1つずつ。今週 ${next2} 項目進めれば差は ${-pace.diff - next2} に縮まります。困ったら講師に相談を。`, `${-pace.diff} items to catch up. Take "Do now" from the top; ${next2} this week brings the gap to ${-pace.diff - next2}. Ask your instructor if stuck.`)}</a>;
 }
 
 /** Where the learner is: career path › learning path › training › subject, all linked. */
@@ -169,7 +170,7 @@ function WeekSchedule() {
   );
 }
 
-export function ProgressChart({ uid, height = 170 }: { uid: string; height?: number }) {
+export function ProgressChart({ uid, height = 170, drill }: { uid: string; height?: number; drill?: boolean }) {
   const { state: s } = useStore();
   const { tt, lang } = useT();
   const c = cohortOf(s, uid);
@@ -180,10 +181,10 @@ export function ProgressChart({ uid, height = 170 }: { uid: string; height?: num
   return (
     <>
       <div className="pa-stats">
-        <span>{tt('計画', 'Plan')} <b>{p.plan}</b></span>
-        <span>{tt('実績', 'Actual')} <b>{p.done}</b></span>
-        <span className={p.diff < 0 ? 'neg' : 'pos'}>{tt('差', 'Diff')} <b>{p.diff > 0 ? '+' : ''}{p.diff}</b></span>
-        <span>{tt('着地予想', 'Landing')} <b>{p.landing}/{p.total}</b></span>
+        <Drill href={drill ? '#/course' : undefined} title={tt('科目ごとの進み', 'Progress by subject')}>{tt('計画', 'Plan')} <b>{p.plan}</b></Drill>
+        <Drill href={drill ? '#/history' : undefined} title={tt('学習履歴', 'History')}>{tt('実績', 'Actual')} <b>{p.done}</b></Drill>
+        <Drill href={drill ? to('/home', { at: 'do-now' }) : undefined} className={p.diff < 0 ? 'neg' : 'pos'} title={tt('遅れている項目', 'Late items')}>{tt('差', 'Diff')} <b>{p.diff > 0 ? '+' : ''}{p.diff}</b></Drill>
+        <Drill href={drill ? to('/growth', { at: 'by-subject' }) : undefined} title={tt('科目ごとの予実', 'By subject')}>{tt('着地予想', 'Landing')} <b>{p.landing}/{p.total}</b></Drill>
       </div>
       <PlanActualChart height={height}
         plan={days.map(d => plannedBy(s, d))}
@@ -205,13 +206,13 @@ export function ScoreSummary({ uid, target }: { uid: string; target: number }) {
   return (
     <div className="score-sum">
       <div className="ss-row">
-        <span className="ss-label">{tt('確認テスト', 'Check test')}</span>
+        <a className="ss-label cell-link" href="#/test/F1-T01">{tt('確認テスト', 'Check test')}</a>
         <span className="ss-bar"><span className="ss-target" style={{ left: `${target}%` }} title={tt(`目標 ${target}点`, `Target ${target}`)} /><Bar value={best ?? 0} max={100} /></span>
         <span className="ss-val">{best ?? '—'}<span className="muted small"> / {tt('目標', 'target')} {target}</span></span>
         {best !== undefined && <Badge tone={best >= target ? 'green' : 'amber'}>{best >= target ? tt('達成', 'Met') : tt(`あと${target - best}点`, `${target - best} to go`)}</Badge>}
       </div>
       <div className="ss-row">
-        <span className="ss-label">{tt('報告書（AI評価）', 'Report (AI grade)')}</span>
+        <a className="ss-label cell-link" href="#/assignment/F1-P01">{tt('報告書（AI評価）', 'Report (AI grade)')}</a>
         <span className="ss-bar"><span className="ss-target" style={{ left: `${target}%` }} /><Bar value={g.percent ?? 0} max={100} /></span>
         <span className="ss-val">{g.percent !== undefined ? `${g.percent}%` : '—'}</span>
         <GradeBadge grade={g.grade} />
@@ -219,6 +220,11 @@ export function ScoreSummary({ uid, target }: { uid: string; target: number }) {
       <p className="muted small">{tries.length ? tt(`テストは ${tries.length} 回受験。最高点を採用します。`, `${tries.length} attempt(s); the best score counts.`) : tt('テストはまだ受けていません。', 'No test attempts yet.')}</p>
     </div>
   );
+}
+
+/** A number that links to what it counts when `href` is given. */
+function Drill({ href, title, className = '', children }: { href?: string; title?: string; className?: string; children: React.ReactNode }) {
+  return href ? <a className={`pa-drill ${className}`} href={href} title={title}>{children}</a> : <span className={className}>{children}</span>;
 }
 
 // ================================================================ growth: plan vs actual in detail
@@ -243,17 +249,17 @@ export function Growth() {
     <div className="stack">
       <PageHead title={tt('成績・進捗の予実', 'Progress & scores vs plan')} route="/growth" />
       <div className="grid4">
-        <Stat label={tt('進捗（実績／計画）', 'Progress (actual / plan)')} value={`${pace.done} / ${pace.plan}`} sub={pace.diff >= 0 ? tt('計画どおり', 'On plan') : tt(`${-pace.diff} 項目の遅れ`, `${-pace.diff} behind`)} tone={pace.diff < 0 ? 'warn' : ''} />
-        <Stat label={tt('着地予想（期末）', 'Landing (end)')} value={`${pace.landing} / ${pace.total}`} sub={tt('今のペースが続いた場合', 'If the current pace holds')} />
-        <Stat label={tt('テスト（最高点／目標）', 'Test (best / target)')} value={`${bestScore(s, uid) ?? '—'} / ${plan.target}`} />
-        <Stat label={tt('同期の中の位置', 'Within cohort')} value={st.top ? tt(`上位 ${st.top}%`, `Top ${st.top}%`) : tt(`中央まであと ${st.toMedian}`, `${st.toMedian} to median`)} sub={st.top ? tt('名前は出ません', 'Anonymous') : tt('項目。名前は出ません', 'items. Anonymous')} />
+        <Stat label={tt('進捗（実績／計画）', 'Progress (actual / plan)')} value={`${pace.done} / ${pace.plan}`} sub={pace.diff >= 0 ? tt('計画どおり', 'On plan') : tt(`${-pace.diff} 項目の遅れ`, `${-pace.diff} behind`)} tone={pace.diff < 0 ? 'warn' : ''} href={pace.diff < 0 ? to('/home', { at: 'do-now' }) : '#/course'} />
+        <Stat label={tt('着地予想（期末）', 'Landing (end)')} value={`${pace.landing} / ${pace.total}`} sub={tt('今のペースが続いた場合', 'If the current pace holds')} href={to('/growth', { at: 'chart' })} />
+        <Stat label={tt('テスト（最高点／目標）', 'Test (best / target)')} value={`${bestScore(s, uid) ?? '—'} / ${plan.target}`} href="#/test/F1-T01" />
+        <Stat href={to('/growth', { at: 'chart' })} label={tt('同期の中の位置', 'Within cohort')} value={st.top ? tt(`上位 ${st.top}%`, `Top ${st.top}%`) : tt(`中央まであと ${st.toMedian}`, `${st.toMedian} to median`)} sub={st.top ? tt('名前は出ません', 'Anonymous') : tt('項目。名前は出ません', 'items. Anonymous')} />
       </div>
-      <Card title={tt('進捗の予実と着地予想', 'Progress vs plan, with forecast')}><ProgressChart uid={uid} height={220} /></Card>
+      <Card id="chart" title={tt('進捗の予実と着地予想', 'Progress vs plan, with forecast')}><ProgressChart uid={uid} height={220} drill /></Card>
       <div className="grid2">
         <Card title={tt('成績', 'Scores')}><ScoreSummary uid={uid} target={plan.target} /></Card>
-        <Card title={tt('科目ごとの予実', 'By subject')}>
+        <Card id="by-subject" title={tt('科目ごとの予実', 'By subject')}>
           <table className="subj-pa"><thead><tr><th>{tt('科目', 'Subject')}</th><th className="num">{tt('計画', 'Plan')}</th><th className="num">{tt('実績', 'Actual')}</th><th>{tt('進み', 'Progress')}</th></tr></thead>
-            <tbody>{subjects.map(g => <tr key={g.name}><td><a href={`#/subject/F1/${g.no}`}>{g.name}</a></td><td className="num">{g.plan}</td><td className="num">{g.done}</td><td><Bar value={g.done} max={g.total} tone={g.done < g.plan ? 'warn' : 'accent'} /></td></tr>)}</tbody></table>
+            <tbody>{subjects.map(g => <tr key={g.name}><td><a href={`#/subject/F1/${g.no}`}>{g.name}</a></td><td className="num">{g.plan}</td><td className={`num ${g.done < g.plan ? 'neg' : ''}`}>{g.done}</td><td><a href={`#/subject/F1/${g.no}`} title={tt('科目ページで次にやることを見る', 'See the next step on the subject page')}><Bar value={g.done} max={g.total} tone={g.done < g.plan ? 'warn' : 'accent'} /></a></td></tr>)}</tbody></table>
         </Card>
       </div>
     </div>
